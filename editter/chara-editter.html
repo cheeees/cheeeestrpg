@@ -188,6 +188,9 @@ a.lt::after{content:" ›"}
  <label>登録済みのログから選ぶ(選ぶと下のフォームに内容が入ります。直して「ログを登録」を押すと更新されます)</label><select id="lsel"></select>
  <label>ログ(.html)を読み込む(任意)</label><input type="file" id="lgf" accept=".html,text/html">
  <p class="n">ファイルを選ぶと、ログ名・日付・参加者とログの場所(URL)が自動で入ります。ログ本体はこのページに保存しません。リンクは下のURLで開きます。</p>
+ <label>CF通帳をまとめて反映し直す(ログ(.html)を複数選べます)</label><input type="file" id="lgm" accept=".html,text/html" multiple>
+ <p class="n">選んだログのダイス結果を、同じシナリオ名のぶんだけ置き換えて、参加キャラのCF通帳に反映します。ログの登録内容(URL・日付・メモ)や通過シナリオは変わりません。登録済みのログと同じログ名のファイルは、登録済みのシナリオ名で反映します。</p>
+ <p class="n" id="lgm_r"></p>
  <div id="cfbox" style="display:none">
   <label style="display:flex;gap:6px;align-items:center;color:var(--fg)"><input type="checkbox" id="cf_on" checked> このログのダイス結果を、参加キャラの「CF通帳」に反映する</label>
   <p class="n" id="cf_sum"></p>
@@ -1936,10 +1939,11 @@ function logDates(doc){
 }
 function fillLog(l){cfShow(null);$("lhint").textContent=l.z&&!l.url?"旧データ: ログ本体が埋め込まれています。ログの場所(URL)を入れて登録すると、URLに置き換わります":"";$("lt").value=l.title||"";$("lsc").value=l.scenario||"";$("lu").value=l.url||"";$("ld").value=l.date||"";$("lde").value=l.end||"";$("lpl").value=(l.players||[]).join("、");$("lmemo").value=l.memo||""}
 $("lclr").onclick=()=>{le=-1;fillLog({});$("lgf").value="";refreshLSel()};
+const logTitle=(doc,fn)=>((doc.querySelector(".generated-title")||doc.querySelector("title")||{}).textContent||fn).replace(/\s*-\s*整形版\s*$/,"").replace(/[\[［][^\]］]*[\]］]/g,"").replace(/\s{2,}/g," ").trim()||fn;   // [ ]で囲まれた部分は除く
 $("lgf").onchange=async ev=>{
   const f=ev.target.files[0];if(!f)return;
   const txt=await f.text(),doc=new DOMParser().parseFromString(txt,"text/html"),cnt={};
-  const t=((doc.querySelector(".generated-title")||doc.querySelector("title")||{}).textContent||f.name).replace(/\s*-\s*整形版\s*$/,"").replace(/[\[［][^\]］]*[\]］]/g,"").replace(/\s{2,}/g," ").trim()||f.name;   // [ ]で囲まれた部分は除く
+  const t=logTitle(doc,f.name);
   doc.querySelectorAll("article.message:not(.system) .speaker").forEach(s=>{const n=s.textContent.trim();if(n)cnt[n]=(cnt[n]||0)+1});
   const ns=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);
   const [d1,d2]=logDates(doc);
@@ -1950,6 +1954,23 @@ $("lgf").onchange=async ev=>{
   cfShow(cfScan(doc));
   toast("ログ名・日付・参加者を読み込みました(ログ本体は保存しません)");
   $("lhint").textContent=(auto?"ログの場所を「"+url+"」に自動入力しました(違うときは直してください)。":"")+(d1?"日付: "+fmtRange(d1,d2)+"(自動検出)。":"日付は見つかりませんでした。")+"検出した発言者: "+ns.map(([n,c])=>n+"("+c+")").join("、")+"(KPなど不要な名前は消してください)";
+};
+// 複数のログをまとめて選び、CF通帳だけを一括で反映し直す(登録済みのログ・通過シナリオ・メモなどは変えない)
+$("lgm").onchange=async ev=>{
+  const fs=[...ev.target.files];if(!fs.length)return;
+  const out=$("lgm_r"),ng=[];let tot=0,done=0;
+  for(const f of fs){
+    out.textContent="反映中… "+done+"/"+fs.length;
+    try{
+      const doc=new DOMParser().parseFromString(await f.text(),"text/html"),t=logTitle(doc,f.name),lg=logs.find(x=>x.title===t),m=cfScan(doc);
+      if(!m.size){ng.push(f.name+"(ダイスなし)");done++;continue}
+      tot+=applyCF(m,(lg&&lg.scenario)||t);
+    }catch(e){ng.push(f.name+"(読み込めません)")}
+    done++;
+  }
+  ev.target.value="";
+  out.textContent=fs.length+"件のログを反映しました(のべ"+tot+"人ぶん)"+(ng.length?"。反映なし: "+ng.join(" / "):"");
+  toast("CF通帳をまとめて反映しました");
 };
 // ログの参加者に入っているキャラへ、そのシナリオを通過シナリオとして自動で追加する(すでにあれば何もしない。日付の順に差し込む)
 function syncLogToChars(o){
