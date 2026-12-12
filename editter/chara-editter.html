@@ -265,7 +265,7 @@ a.lt::after{content:" ›"}
   <div id="i_spells" hidden><h4>呪文</h4><ul class="scl" id="g_spells"></ul></div>
   <div id="i_seq" hidden><h4>後遺症</h4><ul class="scl" id="g_seq"></ul></div>
   <div id="i_sc" hidden><h4>通過シナリオ<span class="cnt" id="sc_n"></span></h4><ul class="scl scs" id="g_sc"></ul></div>
-  <div id="i_cf" hidden><h4>CF通帳<span class="cnt">クリファンが出るダイスのみ</span></h4><div class="skl" id="g_cf"></div></div>
+  <div id="i_cf" hidden><h4>CF通帳</h4><div class="skl cf1" id="g_cf"></div></div>
  </section>
 
 <!-- ▼▼▼ 【公開用で消す場所 ②】ここから ▼▼▼
@@ -446,7 +446,6 @@ const SIL_T={
 // 昔のデータ(数字で保存された形)は、いちばん近い体型に読み替える
 const SIL_OLD=["normal","fem","strong","fem","normal","normal"];
 const silKey=k=>{if(typeof k==="string"&&SIL_T[k])return k;const v=+k;return SIL_OLD[v>=0&&v<SIL_OLD.length?v|0:0]||"normal"};
-const silNo=k=>SIL.find(x=>x.id===silKey(k));
 const _n=v=>String(Math.round(v*10)/10),_p=p=>_n(p[0])+" "+_n(p[1]);
 // 角を丸めた多角形(rs=各頂点の丸み)
 function silPoly(P,rs){
@@ -464,7 +463,6 @@ function silInner(k,H){
   const t=SIL_T[silKey(k)],W=H*SIL_R,cx=W/2;
   const r=Math.min(SIL_HEAD,H*.19),yb=2*r+r*.3,R=Math.max(H-yb,1),u=R/143.5; // u: 体の大きさ(170cmの人=1)
   const S=t.S*u,a=t.a*u,s=t.s*u,tb=t.tb*u,lw=t.lw*u,lg=t.lg*u,tt=S-2*(a+s),Th=t.hip*R,top=t.top*u;
-  const X=(x,y)=>[cx+x*u,yb+y];
   let torso;
   if(t.dress){
     const wy=.28*R,hw=18*u,ww=9.5*u;
@@ -564,7 +562,23 @@ function cmpCss(p){
    `.scw{margin:6px 0 0}`,
    `.cfw{margin:6px 0 0}`,
    `.cfw .bdh i{margin-left:6px}`,
-   `.cfr{font-weight:700;color:var(--num)}`,
+   `.skl.cf1{grid-template-columns:1fr!important}`,
+   `.cfl{display:flex;flex-direction:column;gap:6px;padding:8px;min-height:44px}`,
+   `.cfp{display:flex;align-items:center;gap:10px;width:100%;padding:6px 10px;text-align:left;border:1px solid var(--line);background:var(--card)}`,
+   `.cfp.on{background:var(--soft)}`,
+   `.cfp-1{padding:9px 10px;border-color:#e0b43c;box-shadow:inset 4px 0 #e0b43c}`,
+   `.cfp-1 .pi{width:52px;height:52px;line-height:46px}`,
+   `.cfp-2{box-shadow:inset 4px 0 #aab0b8}`,
+   `.cfp-3{box-shadow:inset 4px 0 #c98b5a}`,
+   `.cfk{flex:none;width:26px;height:26px;border-radius:50%;background:var(--mut);color:#fff;font-size:14px;font-weight:700;line-height:26px;text-align:center}`,
+   `.cfp-1 .cfk{background:#e0b43c;width:30px;height:30px;line-height:30px;font-size:16px}`,
+   `.cfp-2 .cfk{background:#aab0b8}`,
+   `.cfp-3 .cfk{background:#c98b5a}`,
+   `.cfn{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}`,
+   `.cfn .pn{font-size:13px}`,
+   `.cfp-1 .cfn .pn{font-size:15px;font-weight:700}`,
+   `.cfr{flex:none;font-size:20px;font-weight:700;color:var(--num)}`,
+   `.cfp-1 .cfr{font-size:26px}`,
    `.cfs{font-size:10px;color:var(--mut)}`,
    `.card h4 .cnt{margin-left:10px;font-size:12px;font-weight:400;color:var(--mut)}`,
    `.bdg.bda{grid-template-columns:1fr}`,
@@ -616,7 +630,7 @@ function bdHTML(L,o){
       const body=`<span class="bdd">${String(B[i].d).padStart(2,"0")}</span><i class="pi ${ic.cls}"${ic.style?` style="${esc(ic.style)}"`:""}>${esc(ic.txt)}</i><span class="pn">${esc(c.name)}</span>`,tt=esc(c.name)+" "+fmtBd(B[i]);
       return o.lab?`<label for="hw-s-${i}" class="${cls}"${o.sty?` style="${o.sty(i)}"`:""} title="${tt}">${body}</label>`:`<button type="button" class="${cls}" data-i="${i}" title="${tt}">${body}</button>`;
     }).join("");
-    h+=`<section class="bdm"><h4 class="bdh"><b>${m}</b><i>/${MON[m-1]}</i></h4><div class="bdl">${cells||'<span class="bde">–</span>'}</div></section>`;
+    h+=`<section class="bdm"><h4 class="bdh"><b>${m}</b><i>/${MON[m-1]}</i></h4><div class="cfl">${cells||'<span class="bde">–</span>'}</div></section>`;
   }
   return `<div class="bdg">${h}</div>${miss?`<p class="n mdn">未登録のキャラ${miss}人は表示されていません。</p>`:""}`;
 }
@@ -668,7 +682,8 @@ const scN=c=>new Set(scAll(c).map(x=>String((x&&x.title)||"").trim()).filter(Boo
 const nsp=s=>String(s||"").replace(/[\s\u3000]+/g,"");   // 名前の空白(全角・半角)をそろえて照合する
 const cfSum=c=>{let n=0,k=0,f=0;((c&&c.cf)||[]).forEach(x=>{n+=+x.n||0;k+=+x.c||0;f+=+x.f||0});return {n,c:k,f}};
 const cfPct=(a,n)=>(n>0?Math.round(a/n*1000)/10:0).toFixed(1)+"%";   // 小数第1位まで
-const cfItems=c=>{const s=cfSum(c);return s.n>0?[["総ダイス",s.n+"回"],["クリティカル",s.c+"回"],["ファンブル",s.f+"回"],["クリティカル率",cfPct(s.c,s.n)],["ファンブル率",cfPct(s.f,s.n)]]:[]};
+const cfPc=(a,n)=>cfPct(a,n).replace(".0%","%");   // 1.0% → 1%
+const cfItems=c=>{const s=cfSum(c);return s.n>0?[["クリティカル",cfPc(s.c,s.n)+"("+s.c+"/"+s.n+"回)"],["ファンブル",cfPc(s.f,s.n)+"("+s.f+"/"+s.n+"回)"]]:[]};
 // 通過数表示: 通過数ごとのグループ(少ない順)に分けて、年齢と同じ表の形で並べる。各マスの左上に「N本」
 function scnHTML(L,o){
   const esc=o.esc,N=L.map(scN),vis=L.map((c,i)=>i).filter(i=>!o.show||o.show(i));
@@ -694,17 +709,16 @@ function cfRankHTML(L,o){
     const top=has.filter(i=>S[i][key]>0).sort((x,y)=>S[y][key]/S[y].n-S[x][key]/S[x].n||S[y].n-S[x].n||x-y).slice(0,3);
     const cells=top.map((i,r)=>{
       if(o.show&&!o.show(i))return "";
-      const c=L[i],ic=o.ico(i),on=o.sel===i?" on":"",dim=o.dim&&o.dim(i)?" dim":"",cls=`pc bdc pc-${i}${on}${dim}${o.tg?o.tg(i):""}`,pc=cfPct(S[i][key],S[i].n);
-      const body=`<span class="bdd">${r+1}<small>位</small></span><i class="pi ${ic.cls}"${ic.style?` style="${esc(ic.style)}"`:""}>${esc(ic.txt)}</i><span class="pn">${esc(c.name)}</span><span class="pn cfr">${pc}</span><span class="pn cfs">${S[i][key]}/${S[i].n}回</span>`,tt=esc(c.name)+" "+title+" "+S[i][key]+"/"+S[i].n+"回 ("+pc+")";
+      const c=L[i],ic=o.ico(i),on=o.sel===i?" on":"",dim=o.dim&&o.dim(i)?" dim":"",cls=`pc cfp cfp-${r+1} pc-${i}${on}${dim}${o.tg?o.tg(i):""}`,pc=cfPct(S[i][key],S[i].n);
+      const body=`<span class="cfk">${r+1}</span><i class="pi ${ic.cls}"${ic.style?` style="${esc(ic.style)}"`:""}>${esc(ic.txt)}</i><span class="cfn"><span class="pn">${esc(c.name)}</span><span class="cfs">${S[i][key]}/${S[i].n}回</span></span><span class="cfr">${pc}</span>`,tt=esc(c.name)+" "+title+" "+S[i][key]+"/"+S[i].n+"回 ("+pc+")";
       return o.lab?`<label for="hw-s-${i}" class="${cls}" title="${tt}">${body}</label>`:`<button type="button" class="${cls}" data-i="${i}" title="${tt}">${body}</button>`;
     }).join("");
     return `<section class="bdm cfs-${key}"><h4 class="bdh"><b>${title}</b><i>TOP3</i></h4><div class="bdl">${cells||'<span class="bde">–</span>'}</div></section>`;
   };
-  return `<div class="bdg bda">${sec("c","クリティカル率")}${sec("f","ファンブル率")}</div>`;
+  return `<div class="bdg">${sec("c","クリティカル率")}${sec("f","ファンブル率")}</div>`;
 }
 
 const KEY="hue-wheel-draft", CX=44, CY=50, MIN=10.6;
-const KEY2="hue-wheel-logs";
 {const st=document.createElement("style");st.textContent=cmpCss("");document.head.appendChild(st)}
 let mode="ring";
 // 選んだキャラだけ表示 / 並び替え(登録順 reg・身長が高い順 hd・身長が低い順 ha)
@@ -1529,7 +1543,7 @@ ${G.length?`<div class="tabs lsort">${SORTS.map(([m,n])=>`<label for="hw-o-${m}"
       const dtx=(la?fmtRange(la.date,la.end):"")||fmtRange(x.date,x.end);
       const mm=la&&la.memo;return `<li>${t}${dtx?`<span class="dt">${esc(dtx)}</span>`:""}${mm?`<span>${esc(mm)}</span>`:""}</li>`;
     }).join("")}</ul></div>`);
-    {const cf=cfItems(c);if(cf.length)parts.push(`<div><h4>CF通帳<span class="cnt">クリファンが出るダイスのみ</span></h4><div class="skl">${cf.map(x=>item("",x[0],x[1])).join("")}</div></div>`)}
+    {const cf=cfItems(c);if(cf.length)parts.push(`<div><h4>CF通帳</h4><div class="skl cf1">${cf.map(x=>item("",x[0],x[1])).join("")}</div></div>`)}
     return `<div class="prof prof-${i}">${radios}${head}${stg}${parts.length?`<section class="card">${parts.join("")}</section>`:""}<div class="csw" data-c="${i}"></div></div>`;
   }).join("");
 
@@ -1649,10 +1663,6 @@ const NM=[["pe_artl","pe_artadd","アーティファクト名","入手シナリ�
 NM.forEach(([b,a,ph,memo])=>{$(a).onclick=()=>{nmRow($(b),{memo},ph);$(b).lastChild.querySelector(".xt").focus()}});
 const pairs=a=>(a||[]).map(p=>p[0]+" "+p[1]).join("\n");
 function toPairs(t){return t.split(/\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(.+?)[\s:：=＝]+(\S+)$/);return m?[m[1].trim(),m[2]]:[l,""]})}
-const DRE=/^\d{4}[-\/.年]\d{1,2}([-\/.月]\d{1,2}日?)?$/;
-function toSc(t){return t.split(/\n/).map(l=>l.trim()).filter(Boolean).map(l=>{
-  const p=l.split(/\s*[|｜]\s*/),o={title:p.shift(),date:"",memo:[]};
-  p.forEach(s=>{if(!o.date&&DRE.test(s))o.date=s;else if(s)o.memo.push(s)});o.memo=o.memo.join(" | ");return o})}
 function setPImg(u){pimg=u;const p=$("pe_pv");if(u)p.src=u;else p.removeAttribute("src");p.style.display=u?"block":"none"}
 const logIdx=t=>logs.findIndex(l=>t&&(l.scenario===t||l.title===t));
 function scOpts(sel,cur){
