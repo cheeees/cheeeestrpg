@@ -150,7 +150,7 @@ a.lt::after{content:" ›"}
 <div class="search"><input type="search" id="q" placeholder="タグで検索(スペース区切りで絞り込み)" autocomplete="off"><span id="qn"></span></div>
 <div class="tagbar" id="tagbar"></div>
 
-<div class="tabs" id="modetabs"><button type="button" id="m_ring" class="on">色相環</button><button type="button" id="m_cmp">身長比較</button><button type="button" id="m_bd">誕生日</button><button type="button" id="m_age">年齢</button><button type="button" id="m_scn">通過数</button><button type="button" id="m_cf">CFランキング</button></div>
+<div class="tabs" id="modetabs"><button type="button" id="m_ring" class="on">色相環</button><button type="button" id="m_cmp">身長比較</button><button type="button" id="m_bd">誕生日</button><button type="button" id="m_age">年齢</button><button type="button" id="m_scn">通過数</button><button type="button" id="m_cf">CF率</button></div>
 <div class="vbar"><button type="button" class="otg" id="m_only">選んだキャラだけ表示 <span id="onum"></span></button><span class="csl">ONにして、一覧の名前を押して選びます</span>
  <div class="csg" id="csort"><span class="csl">並び替え</span><button type="button" class="cs on" data-s="reg">登録順</button><button type="button" class="cs" data-s="ha">低い順(昇順)</button><button type="button" class="cs" data-s="hd">高い順(降順)</button></div></div>
 <p class="ohint" id="ohint" hidden>キャラが選ばれていません。下の一覧の名前を押して選んでください。</p>
@@ -685,7 +685,7 @@ function scnHTML(L,o){
   });
   return `<div class="bdg bda">${h}</div>`;
 }
-// CFランキング: クリティカル率・ファンブル率の上位3人(o は scnHTML と同じ)。
+// CF率: クリティカル率・ファンブル率の上位3人(o は scnHTML と同じ)。
 // CF通帳のあるキャラが対象で、率が0%のキャラは入れない。同じ率なら総ダイスの多い人が上。順位は全員の中で決め、「選んだキャラだけ表示」では他の人を隠すだけ(順位は変わらない)。
 function cfRankHTML(L,o){
   const esc=o.esc,S=L.map(cfSum),has=L.map((c,i)=>i).filter(i=>S[i].n>0);
@@ -1469,7 +1469,7 @@ function buildStatic(){
   const home=`<div id="home">
 <label for="hw-s-none" class="desel" aria-label="選択を解除"></label>
 <div class="tagbar" id="tagbar">${tagbar}</div>
-<div class="tabs mode"><label for="hw-m-ring" class="mdt mdt-ring">色相環</label><label for="hw-m-cmp" class="mdt mdt-cmp">身長比較</label><label for="hw-m-bd" class="mdt mdt-bd">誕生日</label><label for="hw-m-age" class="mdt mdt-age">年齢</label><label for="hw-m-scn" class="mdt mdt-scn">通過数</label><label for="hw-m-cf" class="mdt mdt-cf">CFランキング</label></div>
+<div class="tabs mode"><label for="hw-m-ring" class="mdt mdt-ring">色相環</label><label for="hw-m-cmp" class="mdt mdt-cmp">身長比較</label><label for="hw-m-bd" class="mdt mdt-bd">誕生日</label><label for="hw-m-age" class="mdt mdt-age">年齢</label><label for="hw-m-scn" class="mdt mdt-scn">通過数</label><label for="hw-m-cf" class="mdt mdt-cf">CF率</label></div>
 <div class="vbar"><label for="hw-only" class="otg">選んだキャラだけ表示 <span class="onum"></span></label><span class="csl">ONにして、一覧の名前を押して選びます</span><div class="csg"><span class="csl">並び替え</span><label for="hw-cs-reg" class="cs cs-reg">登録順</label><label for="hw-cs-ha" class="cs cs-ha">低い順(昇順)</label><label for="hw-cs-hd" class="cs cs-hd">高い順(降順)</label></div></div>
 <p class="ohint">キャラが選ばれていません。下の一覧の名前を押して選んでください。</p>
 <div class="zsel"><span>アイコンサイズ 小</span><div class="zt"><label for="hw-z-1" class="zd-1" title="サイズ1"></label><label for="hw-z-2" class="zd-2" title="サイズ2"></label><label for="hw-z-3" class="zd-3" title="サイズ3"></label><label for="hw-z-4" class="zd-4" title="サイズ4"></label><label for="hw-z-5" class="zd-5" title="サイズ5"></label></div><span>大</span></div>
