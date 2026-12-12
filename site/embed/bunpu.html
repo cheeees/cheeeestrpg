@@ -56,6 +56,8 @@
 #bp-root .mrow label i{width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:var(--img-bg) center/cover}
 #bp-root textarea{width:100%;min-height:56px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit;font-size:13px;resize:vertical}
 #bp-root #edAdd{margin:0 0 14px}
+#bp-root #sortBar select{min-height:34px;padding:0 10px;font-size:13px}
+#bp-root .mc small{margin-left:6px;padding:1px 7px;border-radius:99px;background:var(--main);color:#fff;font-size:11px;font-weight:700;white-space:nowrap}
 #bp-root .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:14px}
 #bp-root .card h2{font-size:14px;margin:0 0 10px;color:var(--main-deep)}
 #bp-root input[type=text]{flex:1;min-width:140px;padding:8px 12px;border:1px solid var(--line);border-radius:99px;background:var(--bg);color:var(--fg);font:inherit;font-size:14px}
@@ -89,6 +91,16 @@
         <button class="b p" id="addGo" type="button">追加</button>
         <button class="b" id="addCancel" type="button">やめる</button>
       </div>
+    </div>
+    <div class="bar" id="sortBar" hidden>
+      <label class="opt">並び替え
+        <select id="sortSel" aria-label="並び替え">
+          <option value="new" selected>新しい順</option>
+          <option value="old">古い順</option>
+          <option value="name">名前順</option>
+          <option value="un">未回答あり</option>
+        </select>
+      </label>
     </div>
     <div class="msg" id="listMsg">読み込み中…</div>
     <div class="grid" id="grid"></div>
@@ -153,24 +165,65 @@ var TOKEN_KEY="hw_gh_token", MAP_DIR="data/bunpu/map", PIC_DIR="data/bunpu/pic";
       return {key:stem,name:m?m[2]:stem,no:m?+m[1]:9999,url:f.download_url+"?v="+f.sha.slice(0,7)}
     }).sort(function(a,b){return a.no-b.no||a.key.localeCompare(b.key,"ja")})
   }
+  /* 一覧の並び替え: new=新しい順(初期値) / old=古い順 / name=名前順 / un=未回答あり */
+  var DATE_KEY="bp_map_dates", sortMode="new", dateCache=null;
+  function getDateCache(){if(!dateCache){try{dateCache=JSON.parse(localStorage.getItem(DATE_KEY)||"{}")||{}}catch(e){dateCache={}}}return dateCache}
+  function saveDateCache(){try{localStorage.setItem(DATE_KEY,JSON.stringify(dateCache))}catch(e){}}
+  /* マップを追加した日時 = そのマップ画像の一番古いコミット日時 */
+  async function fetchMapDate(m){
+    var url="https://api.github.com/repos/"+encodeURIComponent(GH_OWNER)+"/"+encodeURIComponent(GH_REPO)+"/commits?path="+encodeURIComponent(MAP_DIR+"/"+m.name+".webp")+"&sha="+encodeURIComponent(GH_BRANCH)+"&per_page=100";
+    var r=await fetch(url,{headers:hd(!!getToken()),cache:"no-store"});
+    if(!r.ok)throw new Error("日付を取得できません ("+r.status+")");
+    var a=await r.json();
+    return Array.isArray(a)&&a.length?Date.parse(a[a.length-1].commit.committer.date):null
+  }
+  /* 各マップの追加日時と、配置済みキャラ(=回答済み)を調べる。日時は端末に覚えておく */
+  async function loadMapInfo(){
+    var c=getDateCache(),upd=false;
+    await Promise.all(maps.map(async function(m){
+      var ck=m.name+"@"+m.sha;
+      if(c[ck]!=null)m.date=c[ck];
+      else{try{var t=await fetchMapDate(m);if(t==null)m.date=Date.now();else{m.date=t;c[ck]=t;upd=true}}catch(e){}}
+      if(!m.js){m.keys={};return}
+      try{var r=await fetch(m.js.url);if(r.ok){var d=await r.json();m.keys=(d&&d.pos)||{}}}catch(e){}
+    }));
+    if(upd)saveDateCache()
+  }
   async function loadList(){
     $("listMsg").hidden=false;$("listMsg").textContent="読み込み中…";
     try{
       var r=await Promise.all([listDir(MAP_DIR),listDir(PIC_DIR)]);
-      maps=r[0].filter(function(f){return f.type==="file"&&/\.webp$/i.test(f.name)}).map(function(f){return {name:f.name.replace(/\.webp$/i,""),url:f.download_url+"?v="+f.sha.slice(0,7),sha:f.sha}});
-      pics=parsePics(r[1]);probe();renderList()
+      var js={};r[0].forEach(function(f){if(f.type==="file"&&/\.json$/i.test(f.name))js[f.name.replace(/\.json$/i,"")]={url:f.download_url+"?v="+f.sha.slice(0,7)}});
+      maps=r[0].filter(function(f){return f.type==="file"&&/\.webp$/i.test(f.name)}).map(function(f){var n=f.name.replace(/\.webp$/i,"");return {name:n,url:f.download_url+"?v="+f.sha.slice(0,7),sha:f.sha,js:js[n]||null}});
+      pics=parsePics(r[1]);probe();await loadMapInfo();renderList()
     }catch(e){$("listMsg").textContent=e.message}
+  }
+  /* 未回答 = アイコン一覧にいるのに、そのマップにまだ置かれていないキャラの数(調べられなければ -1) */
+  function unans(m){return m.keys?pics.filter(function(p){return !m.keys[p.key]}).length:-1}
+  function cmpDate(a,b,dir){var x=a.date,y=b.date;if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return dir*(x-y)}
+  function sortedMaps(){
+    var a=maps.map(function(m,i){return {m:m,i:i,u:unans(m)}});
+    a.sort(function(x,y){
+      var r=0;
+      if(sortMode==="old")r=cmpDate(x.m,y.m,1);
+      else if(sortMode==="name")r=x.m.name.localeCompare(y.m.name,"ja",{numeric:true});
+      else{if(sortMode==="un")r=(y.u>0?1:0)-(x.u>0?1:0);if(!r)r=cmpDate(x.m,y.m,-1)}
+      return r||x.i-y.i
+    });
+    return a
   }
   function renderList(){
     var g=$("grid");g.innerHTML="";
     $("listMsg").hidden=maps.length>0;$("listMsg").textContent="マップはまだありません。";
-    maps.forEach(function(m){
-      var b=document.createElement("button");b.type="button";b.className="mc";
-      b.innerHTML='<div class="th"></div><span>'+esc(m.name)+'</span>';
+    $("sortBar").hidden=maps.length<2;$("sortSel").value=sortMode;
+    sortedMaps().forEach(function(o){
+      var m=o.m,b=document.createElement("button");b.type="button";b.className="mc";
+      b.innerHTML='<div class="th"></div><span>'+esc(m.name)+(sortMode==="un"&&o.u>0?'<small>未回答 '+o.u+'</small>':'')+'</span>';
       b.firstChild.style.backgroundImage="url('"+m.url+"')";
       b.onclick=function(){openMap(m)};g.appendChild(b)
     })
   }
+  $("sortSel").onchange=function(){sortMode=this.value;renderList()};
   async function openMap(m){
     cur=m;state={size:11,trim:true,pos:{},memo:{}};curSha=null;dirty=false;memoEdit=false;sel=null;
     $("listView").hidden=true;$("mapView").hidden=false;$("back").hidden=false;$("ttl").textContent=m.name;
