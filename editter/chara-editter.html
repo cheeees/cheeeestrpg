@@ -150,7 +150,7 @@ a.lt::after{content:" ›"}
 <div class="search"><input type="search" id="q" placeholder="タグで検索(スペース区切りで絞り込み)" autocomplete="off"><span id="qn"></span></div>
 <div class="tagbar" id="tagbar"></div>
 
-<div class="tabs" id="modetabs"><button type="button" id="m_ring" class="on">色相環</button><button type="button" id="m_cmp">身長比較</button><button type="button" id="m_bd">誕生日</button><button type="button" id="m_age">年齢</button><button type="button" id="m_scn">通過数</button></div>
+<div class="tabs" id="modetabs"><button type="button" id="m_ring" class="on">色相環</button><button type="button" id="m_cmp">身長比較</button><button type="button" id="m_bd">誕生日</button><button type="button" id="m_age">年齢</button><button type="button" id="m_scn">通過数</button><button type="button" id="m_cf">CFランキング</button></div>
 <div class="vbar"><button type="button" class="otg" id="m_only">選んだキャラだけ表示 <span id="onum"></span></button><span class="csl">ONにして、一覧の名前を押して選びます</span>
  <div class="csg" id="csort"><span class="csl">並び替え</span><button type="button" class="cs on" data-s="reg">登録順</button><button type="button" class="cs" data-s="ha">低い順(昇順)</button><button type="button" class="cs" data-s="hd">高い順(降順)</button></div></div>
 <p class="ohint" id="ohint" hidden>キャラが選ばれていません。下の一覧の名前を押して選んでください。</p>
@@ -163,6 +163,7 @@ a.lt::after{content:" ›"}
 <div class="bdw" id="bdw" hidden></div>
 <div class="agew" id="agew" hidden></div>
 <div class="scw" id="scw" hidden></div>
+<div class="cfw" id="cfw" hidden></div>
 
 <div class="info" id="info"><span style="color:var(--mut)">キャラをタップすると名前が出ます</span></div>
 <div class="chips" id="chips"></div>
@@ -187,6 +188,11 @@ a.lt::after{content:" ›"}
  <label>登録済みのログから選ぶ(選ぶと下のフォームに内容が入ります。直して「ログを登録」を押すと更新されます)</label><select id="lsel"></select>
  <label>ログ(.html)を読み込む(任意)</label><input type="file" id="lgf" accept=".html,text/html">
  <p class="n">ファイルを選ぶと、ログ名・日付・参加者とログの場所(URL)が自動で入ります。ログ本体はこのページに保存しません。リンクは下のURLで開きます。</p>
+ <div id="cfbox" style="display:none">
+  <label style="display:flex;gap:6px;align-items:center;color:var(--fg)"><input type="checkbox" id="cf_on" checked> このログのダイス結果を、参加キャラの「CF通帳」に反映する</label>
+  <p class="n" id="cf_sum"></p>
+  <p class="n">数えるのは、クリティカル/ファンブルが出る判定(成功・失敗など)のダイスだけです(1D100 や choice は数えません)。同じシナリオ名のログを読み込み直すと、そのシナリオの分は置き換わります(二重に足されません)。</p>
+ </div>
  <label>ログの場所(URL)</label><input type="text" id="lu" placeholder="https://... または log1.html">
  <label>ログ名</label><input type="text" id="lt">
  <label>シナリオ名(キャラの「通過シナリオ」と同じ名前にするとリンクになります)</label><input type="text" id="lsc">
@@ -259,6 +265,7 @@ a.lt::after{content:" ›"}
   <div id="i_spells" hidden><h4>呪文</h4><ul class="scl" id="g_spells"></ul></div>
   <div id="i_seq" hidden><h4>後遺症</h4><ul class="scl" id="g_seq"></ul></div>
   <div id="i_sc" hidden><h4>通過シナリオ<span class="cnt" id="sc_n"></span></h4><ul class="scl scs" id="g_sc"></ul></div>
+  <div id="i_cf" hidden><h4>CF通帳<span class="cnt">クリファンが出るダイスのみ</span></h4><div class="skl" id="g_cf"></div></div>
  </section>
 
 <!-- ▼▼▼ 【公開用で消す場所 ②】ここから ▼▼▼
@@ -304,6 +311,11 @@ a.lt::after{content:" ›"}
  <p class="n">メモは、ホーム画面の「ログを登録」にある「シナリオメモ」で入力します(ログ名とシナリオ名が同じなら、ここに自動で表示されます)。</p>
  <div id="pe_scl"></div>
  <div class="row"><button class="b" id="pe_scadd" type="button">＋ シナリオを追加</button></div>
+
+  <h2>CF通帳</h2>
+  <p class="n">ホーム画面の「ログを登録」でログ(.html)を読み込むと、ここに自動で足されます。数字は直せます。総ダイスは「クリティカル/ファンブルが出るダイス」の数です。</p>
+  <div id="pe_cfl"></div>
+  <div class="row"><button class="b" id="pe_cfadd" type="button">＋ 行を追加</button></div>
 
  <h2>立ち絵</h2>
  <label>画像ファイルを追加(複数選択OK)</label><input type="file" id="pe_stands_file" accept="image/*" multiple>
@@ -412,7 +424,7 @@ const LOGS = [
 ];
 // ▲ ここまで(ログデータの終わり)
 // 書き出しデータは「空の項目」を省いて小さくしているので、読み込み時にここで補います(貼り替えるのは上の ▼〜▲ の間だけ)
-CHARACTERS.forEach((c,i)=>{CHARACTERS[i]=Object.assign({image:"",tags:[],memo:"",link:"",height:"",birthday:"",age:"",sil:"normal",stats:[],skills:[],artifacts:[],spells:[],sequelae:[],scenarios:[],stands:[],faces:[]},c)});
+CHARACTERS.forEach((c,i)=>{CHARACTERS[i]=Object.assign({image:"",tags:[],memo:"",link:"",height:"",birthday:"",age:"",sil:"normal",stats:[],skills:[],artifacts:[],spells:[],sequelae:[],scenarios:[],stands:[],faces:[],cf:[]},c)});
 CHARACTERS.forEach(c=>c.scenarios.forEach(x=>{delete x.memo}));   // 通過シナリオのメモはログ側(LOGS)で持つので、キャラ側に残っている古いメモは捨てる
 LOGS.forEach((l,i)=>{LOGS[i]=Object.assign({title:"",scenario:"",url:"",date:"",end:"",players:[],memo:""},l)});
 
@@ -550,6 +562,10 @@ function cmpCss(p){
    `.bdd{align-self:flex-start;padding-left:3px;font-size:14px;font-weight:700;line-height:1;color:var(--num)}`,
    `.agew{margin:6px 0 0}`,
    `.scw{margin:6px 0 0}`,
+   `.cfw{margin:6px 0 0}`,
+   `.cfw .bdh i{margin-left:6px}`,
+   `.cfr{font-weight:700;color:var(--num)}`,
+   `.cfs{font-size:10px;color:var(--mut)}`,
    `.card h4 .cnt{margin-left:10px;font-size:12px;font-weight:400;color:var(--mut)}`,
    `.bdg.bda{grid-template-columns:1fr}`,
    `.bdd small{margin-left:1px;font-size:10px;font-weight:400;color:var(--mut)}`,
@@ -645,6 +661,14 @@ const scAll=c=>{
 };
 // 通過数: 通過シナリオの数(同じ名前は1本と数える)
 const scN=c=>new Set(scAll(c).map(x=>String((x&&x.title)||"").trim()).filter(Boolean)).size;
+// ================= CF通帳(クリティカル/ファンブルの集計) =================
+// キャラごとに cf:[{title:シナリオ名, n:総ダイス, c:クリティカル, f:ファンブル}] を持ち、表示はその合計です。
+// n は「クリティカル/ファンブルが出る判定(成功・失敗など)のダイス」だけを数えた回数(1D100 や choice は数えません)。
+// 同じシナリオ名のログを読み込み直すと、そのシナリオの分は置き換わります(二重に足されません)。
+const nsp=s=>String(s||"").replace(/[\s\u3000]+/g,"");   // 名前の空白(全角・半角)をそろえて照合する
+const cfSum=c=>{let n=0,k=0,f=0;((c&&c.cf)||[]).forEach(x=>{n+=+x.n||0;k+=+x.c||0;f+=+x.f||0});return {n,c:k,f}};
+const cfPct=(a,n)=>(n>0?Math.round(a/n*1000)/10:0).toFixed(1)+"%";   // 小数第1位まで
+const cfItems=c=>{const s=cfSum(c);return s.n>0?[["総ダイス",s.n+"回"],["クリティカル",s.c+"回"],["ファンブル",s.f+"回"],["クリティカル率",cfPct(s.c,s.n)],["ファンブル率",cfPct(s.f,s.n)]]:[]};
 // 通過数表示: 通過数ごとのグループ(少ない順)に分けて、年齢と同じ表の形で並べる。各マスの左上に「N本」
 function scnHTML(L,o){
   const esc=o.esc,N=L.map(scN),vis=L.map((c,i)=>i).filter(i=>!o.show||o.show(i));
@@ -660,6 +684,23 @@ function scnHTML(L,o){
     h+=`<section class="bdm scg-${n}"><h4 class="bdh"><b>${n}</b><i>本</i></h4><div class="bdl">${cells}</div></section>`;
   });
   return `<div class="bdg bda">${h}</div>`;
+}
+// CFランキング: クリティカル率・ファンブル率の上位3人(o は scnHTML と同じ)。
+// CF通帳のあるキャラが対象で、率が0%のキャラは入れない。同じ率なら総ダイスの多い人が上。順位は全員の中で決め、「選んだキャラだけ表示」では他の人を隠すだけ(順位は変わらない)。
+function cfRankHTML(L,o){
+  const esc=o.esc,S=L.map(cfSum),has=L.map((c,i)=>i).filter(i=>S[i].n>0);
+  if(!has.length)return `<p class="n mdn">CF通帳のあるキャラがいません。ログのダイスを読み込むと、ここにランキングが出ます。</p>`;
+  const sec=(key,title)=>{
+    const top=has.filter(i=>S[i][key]>0).sort((x,y)=>S[y][key]/S[y].n-S[x][key]/S[x].n||S[y].n-S[x].n||x-y).slice(0,3);
+    const cells=top.map((i,r)=>{
+      if(o.show&&!o.show(i))return "";
+      const c=L[i],ic=o.ico(i),on=o.sel===i?" on":"",dim=o.dim&&o.dim(i)?" dim":"",cls=`pc bdc pc-${i}${on}${dim}${o.tg?o.tg(i):""}`,pc=cfPct(S[i][key],S[i].n);
+      const body=`<span class="bdd">${r+1}<small>位</small></span><i class="pi ${ic.cls}"${ic.style?` style="${esc(ic.style)}"`:""}>${esc(ic.txt)}</i><span class="pn">${esc(c.name)}</span><span class="pn cfr">${pc}</span><span class="pn cfs">${S[i][key]}/${S[i].n}回</span>`,tt=esc(c.name)+" "+title+" "+S[i][key]+"/"+S[i].n+"回 ("+pc+")";
+      return o.lab?`<label for="hw-s-${i}" class="${cls}" title="${tt}">${body}</label>`:`<button type="button" class="${cls}" data-i="${i}" title="${tt}">${body}</button>`;
+    }).join("");
+    return `<section class="bdm cfs-${key}"><h4 class="bdh"><b>${title}</b><i>TOP3</i></h4><div class="bdl">${cells||'<span class="bde">–</span>'}</div></section>`;
+  };
+  return `<div class="bdg bda">${sec("c","クリティカル率")}${sec("f","ファンブル率")}</div>`;
 }
 
 const KEY="hue-wheel-draft", CX=44, CY=50, MIN=10.6;
@@ -767,10 +808,10 @@ function render(){
   const np=list.filter((c,i)=>pk(i)).length;
   $("m_only").className="otg"+(only?" on":"");$("onum").textContent="("+np+"人)";$("ohint").hidden=!(only&&!np);
   document.querySelectorAll("#csort .cs").forEach(b=>{b.className="cs"+(b.dataset.s===csort?" on":"")});
-  $("stage").hidden=mode!=="ring";$("cmpw").hidden=mode!=="cmp";$("bdw").hidden=mode!=="bd";$("agew").hidden=mode!=="age";$("scw").hidden=mode!=="scn";
+  $("stage").hidden=mode!=="ring";$("cmpw").hidden=mode!=="cmp";$("bdw").hidden=mode!=="bd";$("agew").hidden=mode!=="age";$("scw").hidden=mode!=="scn";$("cfw").hidden=mode!=="cf";
   $("csort").hidden=!(mode==="cmp"||mode==="age"||mode==="scn");   // 並び替えは身長比較・年齢・通過数のときだけ表示
-  [["m_ring","ring"],["m_cmp","cmp"],["m_bd","bd"],["m_age","age"],["m_scn","scn"]].forEach(([id,m])=>{$(id).className=mode===m?"on":""});
-  if(mode==="cmp")drawCmp(ok);else if(mode==="bd")drawBd(ok);else if(mode==="age")drawAge(ok);else if(mode==="scn")drawScn(ok);
+  [["m_ring","ring"],["m_cmp","cmp"],["m_bd","bd"],["m_age","age"],["m_scn","scn"],["m_cf","cf"]].forEach(([id,m])=>{$(id).className=mode===m?"on":""});
+  if(mode==="cmp")drawCmp(ok);else if(mode==="bd")drawBd(ok);else if(mode==="age")drawAge(ok);else if(mode==="scn")drawScn(ok);else if(mode==="cf")drawCf(ok);
   // 中央の円に選択中のキャラを大きく表示
   const c=list[sel];f.textContent="";f.style.backgroundImage="";f.style.backgroundColor="";
   if(!c){f.className="face empty";f.style.borderColor="";f.textContent="タップして選択";return}
@@ -807,10 +848,16 @@ function drawScn(ok){
 $("m_bd").onclick=()=>{mode="bd";render()};
 $("m_age").onclick=()=>{mode="age";render()};
 $("m_scn").onclick=()=>{mode="scn";render()};
+$("m_cf").onclick=()=>{mode="cf";render()};
+function drawCf(ok){
+  const w=$("cfw");
+  w.innerHTML=cfRankHTML(list,{esc:escH,sel,dim:i=>!ok[i],lab:false,show:i=>!only||pk(i),ico:iconOf});
+  w.querySelectorAll(".pc").forEach(b=>{b.onclick=()=>pick(+b.dataset.i)});
+}
 $("m_ring").onclick=()=>{mode="ring";render()};
 $("m_cmp").onclick=()=>{mode="cmp";render()};
 // 身長比較・誕生日・年齢で、キャラ以外をタップしたら選択を外す(編集中は編集対象が外れないようそのまま)
-["cmpw","bdw","agew","scw"].forEach(id=>$(id).addEventListener("click",e=>{
+["cmpw","bdw","agew","scw","cfw"].forEach(id=>$(id).addEventListener("click",e=>{
   if(edit||sel<0||e.target.closest(".ci,.pc"))return;
   sel=-1;$("info").innerHTML='<span style="color:var(--mut)">キャラをタップすると名前が出ます</span>';render();
 }));
@@ -1058,7 +1105,7 @@ const jsl=v=>Array.isArray(v)?"["+v.map(jsl).join(",")+"]":v&&typeof v==="object
 const emptyV=v=>v===""||v==null||(Array.isArray(v)&&!v.length);
 function code(c){
   const o={name:c.name,color:c.color,image:c.image||"",tags:c.tags||[],memo:c.memo||"",link:c.link||"",height:c.height||"",birthday:bdStr(c),age:aOf(c)>=0?aOf(c):"",sil:silKey(c.sil),
-    stats:c.stats||[],skills:c.skills||[],artifacts:c.artifacts||[],spells:c.spells||[],sequelae:c.sequelae||[],scenarios:c.scenarios||[],stands:c.stands||[],faces:c.faces||[]};
+    stats:c.stats||[],skills:c.skills||[],artifacts:c.artifacts||[],spells:c.spells||[],sequelae:c.sequelae||[],scenarios:c.scenarios||[],stands:c.stands||[],faces:c.faces||[],cf:c.cf||[]};
   if(o.sil==="normal")delete o.sil;
   Object.keys(o).forEach(k=>{if(k!=="name"&&k!=="color"&&emptyV(o[k]))delete o[k]});
   return "  "+jsl(o);
@@ -1094,7 +1141,7 @@ function sampleData(){
     mk({name:"普通",color:"#ff6688",image:im("普","#ff6688"),tags:["ぺんたろ","チームA"],memo:"一言メモ",height:170,birthday:"01-15",age:24,sil:"normal",
       stats:[["STR","13"],["CON","12"],["POW","14"],["HP","12/12"],["SAN","70/99"]],skills:[["目星","70"],["聞き耳","65"]],
       artifacts:[{name:"サンプルの短剣",memo:"1行目\n2行目(メモの改行チェック)"}],spells:[{name:"サンプル呪文",memo:"効果のメモ\n改行あり"}],sequelae:[{name:"サンプルの後遺症",memo:"症状のメモ\n改行あり"}],
-      scenarios:[{title:"サンプルシナリオ1",date:"2026-09-01"},{title:"サンプルシナリオ2",date:"2026-09-20",memo:""}],
+      scenarios:[{title:"サンプルシナリオ1",date:"2026-09-01"},{title:"サンプルシナリオ2",date:"2026-09-20",memo:""}],cf:[{title:"サンプルシナリオ1",n:24,c:1,f:2}],
       stands:[{src:im("立1","#ff6688"),label:"通常",faces:[{src:im("笑","#ff8fa8"),label:"笑顔"},{src:im("怒","#d94466"),label:"怒り"}]},{src:im("立2","#c94a68"),label:"私服",faces:[]}]}),
     mk({name:"細身",color:"#4f8cff",image:im("細","#4f8cff"),tags:["ちーたん","チームA"],memo:"細身タイプ",height:175,birthday:"03-14",age:17,sil:"slim",
       stats:[["STR","9"],["DEX","16"]],skills:[["回避","60"]],scenarios:[{title:"サンプルシナリオ1",date:"2026-09-01",memo:""}]}),
@@ -1177,7 +1224,7 @@ async function ghLoad(){
     if(!r.ok)throw new Error(ghErr(r.status));
     const d=new Function((await r.text())+"\n;return {C:CHARACTERS,L:LOGS}")();
     if(!Array.isArray(d.C)||!Array.isArray(d.L))throw new Error("データの形が違います");
-    d.C.forEach((c,i)=>{d.C[i]=Object.assign({image:"",tags:[],memo:"",link:"",height:"",birthday:"",age:"",sil:"normal",stats:[],skills:[],artifacts:[],spells:[],sequelae:[],scenarios:[],stands:[],faces:[]},c)});
+    d.C.forEach((c,i)=>{d.C[i]=Object.assign({image:"",tags:[],memo:"",link:"",height:"",birthday:"",age:"",sil:"normal",stats:[],skills:[],artifacts:[],spells:[],sequelae:[],scenarios:[],stands:[],faces:[],cf:[]},c)});
     d.C.forEach(c=>c.scenarios.forEach(x=>{delete x.memo}));
     d.L.forEach((l,i)=>{d.L[i]=Object.assign({title:"",scenario:"",url:"",date:"",end:"",players:[],memo:""},l)});
     try{localStorage.setItem(KEY+"-bak-gh",JSON.stringify(list))}catch(e){}
@@ -1236,7 +1283,7 @@ function buildStatic(){
   L.forEach((c,i)=>css.push(`#hw-root .cc-${i}{border-color:${cols[i]}!important}`,`#hw-root .cg-${i}{background-color:${cols[i]}!important}`));
 
   // --- ラジオ/チェックボックス(JavaScriptの代わりに状態を持つ) ---
-  R.push('<input type="radio" name="hw-mode" id="hw-m-ring" class="hw-r" checked>','<input type="radio" name="hw-mode" id="hw-m-cmp" class="hw-r">','<input type="radio" name="hw-mode" id="hw-m-bd" class="hw-r">','<input type="radio" name="hw-mode" id="hw-m-age" class="hw-r">','<input type="radio" name="hw-mode" id="hw-m-scn" class="hw-r">');
+  R.push('<input type="radio" name="hw-mode" id="hw-m-ring" class="hw-r" checked>','<input type="radio" name="hw-mode" id="hw-m-cmp" class="hw-r">','<input type="radio" name="hw-mode" id="hw-m-bd" class="hw-r">','<input type="radio" name="hw-mode" id="hw-m-age" class="hw-r">','<input type="radio" name="hw-mode" id="hw-m-scn" class="hw-r">','<input type="radio" name="hw-mode" id="hw-m-cf" class="hw-r">');
   R.push('<input type="radio" name="hw-view" id="hw-v-home" class="hw-r hw-v" checked>');
   L.forEach((c,i)=>R.push(`<input type="radio" name="hw-view" id="hw-v-${i}" class="hw-r hw-v">`));
   if(L.length>1)L.forEach((c,i)=>R.push(`<input type="checkbox" id="hw-sw-${i}" class="hw-r">`));
@@ -1349,13 +1396,13 @@ function buildStatic(){
     });
     ["reg","hd","ha"].forEach(m=>ACT.push(`${Q}#hw-cs-${m}:checked ~ main .cs-${m}`));
   }
-  css.push('#hw-root .cmpw,#hw-root .bdw,#hw-root .agew,#hw-root .scw{display:none}');
-  css.push('#hw-root #hw-m-cmp:checked ~ main .cmpw,#hw-root #hw-m-bd:checked ~ main .bdw,#hw-root #hw-m-age:checked ~ main .agew,#hw-root #hw-m-scn:checked ~ main .scw{display:block}');
-  rule(["cmp","bd","age","scn"].flatMap(m=>[`${Q}#hw-m-${m}:checked ~ main .stage`,`${Q}#hw-m-${m}:checked ~ main .zsel`]),"display:none");
+  css.push('#hw-root .cmpw,#hw-root .bdw,#hw-root .agew,#hw-root .scw,#hw-root .cfw{display:none}');
+  css.push('#hw-root #hw-m-cmp:checked ~ main .cmpw,#hw-root #hw-m-bd:checked ~ main .bdw,#hw-root #hw-m-age:checked ~ main .agew,#hw-root #hw-m-scn:checked ~ main .scw,#hw-root #hw-m-cf:checked ~ main .cfw{display:block}');
+  rule(["cmp","bd","age","scn","cf"].flatMap(m=>[`${Q}#hw-m-${m}:checked ~ main .stage`,`${Q}#hw-m-${m}:checked ~ main .zsel`]),"display:none");
   css.push('#hw-root .vbar .csg{display:none}');   // 並び替えボタンは身長比較・年齢のときだけ出す
   rule(["cmp","age","scn"].map(m=>`${Q}#hw-m-${m}:checked ~ main .vbar .csg`),"display:flex");
   css.push('#hw-root .mdt{padding:5px 14px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--mut);font-size:13px;cursor:pointer}');
-  ["ring","cmp","bd","age","scn"].forEach(m=>ACT.push(`${Q}#hw-m-${m}:checked ~ main .mdt-${m}`));
+  ["ring","cmp","bd","age","scn","cf"].forEach(m=>ACT.push(`${Q}#hw-m-${m}:checked ~ main .mdt-${m}`));
   rule(ids.map(i=>`${Q}#hw-s-${i}:checked ~ main .ci-${i}::before`).concat(ids.map(i=>`${Q}#hw-s-${i}:checked ~ main .pc-${i}`)),"background:var(--soft)");
   rule(ids.map(i=>`${Q}#hw-s-${i}:checked ~ main .ci-${i} .nm span`).concat(ids.map(i=>`${Q}#hw-s-${i}:checked ~ main .pc-${i} .pn`)),"font-weight:700");
   // キャラ以外をクリックで選択解除(見えない label を背面に敷く)
@@ -1364,7 +1411,7 @@ function buildStatic(){
   css.push('#hw-root #home>.desel{position:absolute;inset:0;z-index:0;cursor:default;display:block}');
   css.push('#hw-root .stage{pointer-events:none}');
   css.push('#hw-root .c{pointer-events:auto}');
-  css.push('#hw-root .cmpw,#hw-root .bdw,#hw-root .agew,#hw-root .scw{pointer-events:none}');
+  css.push('#hw-root .cmpw,#hw-root .bdw,#hw-root .agew,#hw-root .scw,#hw-root .cfw{pointer-events:none}');
   // 身長比較: キャラの余白部分(シルエットの上の空き)は押しても選択されず、選択解除になる
   css.push('#hw-root .pc,#hw-root .ci .sil,#hw-root .ci .nm,#hw-root .ci .hh{pointer-events:auto}');
   const TK=tags.map((t,k)=>k);
@@ -1422,7 +1469,7 @@ function buildStatic(){
   const home=`<div id="home">
 <label for="hw-s-none" class="desel" aria-label="選択を解除"></label>
 <div class="tagbar" id="tagbar">${tagbar}</div>
-<div class="tabs mode"><label for="hw-m-ring" class="mdt mdt-ring">色相環</label><label for="hw-m-cmp" class="mdt mdt-cmp">身長比較</label><label for="hw-m-bd" class="mdt mdt-bd">誕生日</label><label for="hw-m-age" class="mdt mdt-age">年齢</label><label for="hw-m-scn" class="mdt mdt-scn">通過数</label></div>
+<div class="tabs mode"><label for="hw-m-ring" class="mdt mdt-ring">色相環</label><label for="hw-m-cmp" class="mdt mdt-cmp">身長比較</label><label for="hw-m-bd" class="mdt mdt-bd">誕生日</label><label for="hw-m-age" class="mdt mdt-age">年齢</label><label for="hw-m-scn" class="mdt mdt-scn">通過数</label><label for="hw-m-cf" class="mdt mdt-cf">CFランキング</label></div>
 <div class="vbar"><label for="hw-only" class="otg">選んだキャラだけ表示 <span class="onum"></span></label><span class="csl">ONにして、一覧の名前を押して選びます</span><div class="csg"><span class="csl">並び替え</span><label for="hw-cs-reg" class="cs cs-reg">登録順</label><label for="hw-cs-ha" class="cs cs-ha">低い順(昇順)</label><label for="hw-cs-hd" class="cs cs-hd">高い順(降順)</label></div></div>
 <p class="ohint">キャラが選ばれていません。下の一覧の名前を押して選んでください。</p>
 <div class="zsel"><span>アイコンサイズ 小</span><div class="zt"><label for="hw-z-1" class="zd-1" title="サイズ1"></label><label for="hw-z-2" class="zd-2" title="サイズ2"></label><label for="hw-z-3" class="zd-3" title="サイズ3"></label><label for="hw-z-4" class="zd-4" title="サイズ4"></label><label for="hw-z-5" class="zd-5" title="サイズ5"></label></div><span>大</span></div>
@@ -1437,6 +1484,7 @@ function buildStatic(){
 <div class="bdw">${bdHTML(L,PO)}</div>
 <div class="agew">${ageHTML(L,Object.assign({},PO,{sty:i=>`--d:${rAd[i]};--a:${rAa[i]}`}))}</div>
 <div class="scw">${scnHTML(L,PO)}</div>
+<div class="cfw">${cfRankHTML(L,PO)}</div>
 <div class="infos">${infos}</div>
 <div class="chips" id="chips">${chips}</div>
 <h3 class="sh">ログ一覧 <span>${G.length?G.length+"件":""}</span></h3>
@@ -1481,6 +1529,7 @@ ${G.length?`<div class="tabs lsort">${SORTS.map(([m,n])=>`<label for="hw-o-${m}"
       const dtx=(la?fmtRange(la.date,la.end):"")||fmtRange(x.date,x.end);
       const mm=la&&la.memo;return `<li>${t}${dtx?`<span class="dt">${esc(dtx)}</span>`:""}${mm?`<span>${esc(mm)}</span>`:""}</li>`;
     }).join("")}</ul></div>`);
+    {const cf=cfItems(c);if(cf.length)parts.push(`<div><h4>CF通帳<span class="cnt">クリファンが出るダイスのみ</span></h4><div class="skl">${cf.map(x=>item("",x[0],x[1])).join("")}</div></div>`)}
     return `<div class="prof prof-${i}">${radios}${head}${stg}${parts.length?`<section class="card">${parts.join("")}</section>`:""}<div class="csw" data-c="${i}"></div></div>`;
   }).join("");
 
@@ -1565,7 +1614,7 @@ function renderGal(){
   editList($("el_faces"),fs?(fs.faces||[]):[],x=>{const st=a.slice();st[fi]=Object.assign({},fs,{faces:x});upd({stands:st});renderProfile()});
 }
 function renderSheet(){
-  const c=cur(),st=c.stats||[],sk=c.skills||[],sc=scAll(c),ar=c.artifacts||[],sp=c.spells||[],sq=c.sequelae||[];
+  const c=cur(),st=c.stats||[],sk=c.skills||[],sc=scAll(c),ar=c.artifacts||[],sp=c.spells||[],sq=c.sequelae||[],cf=cfItems(c);
   const lk=$("i_link");lk.innerHTML="";
   if(isUrl(c.link)){const a=document.createElement("a");a.href=c.link;a.target="_blank";a.rel="noopener";a.textContent="キャラクターシート(いあきゃら) ↗";lk.appendChild(a)}
   const vit=st.filter(x=>VITAL.test(x[0])),kk=[],seen=new Set();
@@ -1573,14 +1622,14 @@ function renderSheet(){
   const rs=st.filter(x=>!VITAL.test(x[0])&&!KEYSK.test(x[0])),rk=sk.filter(x=>!KEYSK.test(x[0]));
   const basic=[];if(hOf(c))basic.push(["身長",fmtH(hOf(c))]);if(bdOf(c))basic.push(["誕生日",fmtBd(bdOf(c))]);if(aOf(c)>=0)basic.push(["年齢",fmtA(aOf(c))]);
   $("i_basic").hidden=!basic.length;
-  $("i_stats").hidden=!(vit.length||rs.length);$("i_skills").hidden=!(kk.length||rk.length);$("i_sc").hidden=!sc.length;$("sc_n").textContent="通過数 "+scN(c)+"本";
+  $("i_stats").hidden=!(vit.length||rs.length);$("i_skills").hidden=!(kk.length||rk.length);$("i_sc").hidden=!sc.length;$("sc_n").textContent="通過数 "+scN(c)+"本";$("i_cf").hidden=!cf.length;
   $("i_art").hidden=!ar.length;$("i_spells").hidden=!sp.length;$("i_seq").hidden=!sq.length;
-  $("s_info").hidden=!(lk.firstChild||basic.length||st.length||sk.length||sc.length||ar.length||sp.length||sq.length);
+  $("s_info").hidden=!(lk.firstChild||basic.length||st.length||sk.length||sc.length||ar.length||sp.length||sq.length||cf.length);
   const nl=(id,a)=>{const g=$(id);g.innerHTML="";a.forEach(x=>{const li=document.createElement("li"),b=document.createElement("b");b.textContent=x.name;li.appendChild(b);if(x.memo){const m=document.createElement("span");m.textContent=x.memo;li.appendChild(m)}g.appendChild(li)})};
   nl("g_art",ar);nl("g_spells",sp);nl("g_seq",sq);
   const fill=(id,a,f)=>{const g=$(id);g.innerHTML="";a.forEach(x=>g.appendChild(f(x[0],x[1])))};
   fill("g_vital",vit,vital);fill("g_stats",rs,(k,v)=>card("",k,v));
-  fill("g_basic",basic,(k,v)=>card("",k,v));fill("g_keys",kk,(k,v)=>card("key",k,v));fill("g_skills",rk,(k,v)=>card("",k,v));
+  fill("g_basic",basic,(k,v)=>card("",k,v));fill("g_cf",cf,(k,v)=>card("",k,v));fill("g_keys",kk,(k,v)=>card("key",k,v));fill("g_skills",rk,(k,v)=>card("",k,v));
   const l=$("g_sc");l.innerHTML="";
   sc.forEach(x=>{const li=document.createElement("li"),lg=logFor(x.title),la=logAny(x.title);let t;const tt=document.createElement(lg?"span":"b");tt.className="tt";tt.textContent=x.title;tt.style.setProperty("--len",skLen(x.title));if(lg){t=document.createElement("a");linkLog(t,lg);t.className="lg";t.appendChild(tt)}else t=tt;li.appendChild(t);const dtx=(la?fmtRange(la.date,la.end):"")||fmtRange(x.date,x.end);if(dtx){const dt=document.createElement("span");dt.className="dt";dt.textContent=dtx;t.after(dt)}
     const mm=la&&la.memo;if(mm){const m=document.createElement("span");m.textContent=mm;li.appendChild(m)}l.appendChild(li)});
@@ -1627,6 +1676,56 @@ function scRow(x){
 }
 function readSc(){return [...$("pe_scl").children].map(d=>{const o={title:d.querySelector(".xt").value.trim(),date:d.querySelector(".xd").value};const e=d.querySelector(".xe").value;if(e)o.end=e;return o}).filter(x=>x.title)}
 $("pe_scadd").onclick=()=>{scRow({});$("pe_scl").lastChild.querySelector(".xt").focus()};
+// ---- CF通帳: 編集欄の一覧 ----
+function cfRow(x){
+  const d=document.createElement("div");d.className="sce";
+  d.innerHTML='<input type="text" class="xt" placeholder="シナリオ名"><div class="row">総ダイス <input type="number" class="cfn" min="0" step="1"> 回 / クリティカル <input type="number" class="cfc" min="0" step="1"> 回 / ファンブル <input type="number" class="cff" min="0" step="1"> 回<button type="button" class="b">削除</button></div>';
+  d.querySelector(".xt").value=x.title||"";d.querySelector(".cfn").value=x.n||"";d.querySelector(".cfc").value=x.c||0;d.querySelector(".cff").value=x.f||0;
+  d.querySelector("button").onclick=()=>d.remove();$("pe_cfl").appendChild(d);
+}
+const readCf=()=>[...$("pe_cfl").children].map(d=>{const g=q=>Math.max(0,parseInt(d.querySelector(q).value,10)||0);return {title:d.querySelector(".xt").value.trim(),n:g(".cfn"),c:g(".cfc"),f:g(".cff")}}).filter(x=>x.title&&x.n>0);
+$("pe_cfadd").onclick=()=>{cfRow({});$("pe_cfl").lastChild.querySelector(".xt").focus()};
+// ---- CF通帳: ログのダイスを集計 ----
+// 数えるのは、結果が 成功/失敗/スペシャル/決定的成功/致命的失敗(クリティカル/ファンブル)の判定ダイスだけ。1D100 や 3D6、choice は数えない。
+// ログの .roll-result(整形版)を見る。なければ発言の「＞ 成功」などの形で探す。名前のない発言(GMなど)は数えない。
+const CF_FUM=/致命的失敗|ファンブル/,CF_CRI=/決定的成功|クリティカル/,CF_ANY=/成功|失敗|スペシャル|クリティカル|ファンブル/;
+function cfScan(doc){
+  const m=new Map();
+  doc.querySelectorAll("article.message:not(.system)").forEach(a=>{
+    const body=((a.querySelector(".message-text")||{}).textContent||"").trim();
+    if(/^choice/i.test(body))return;
+    const r=a.querySelector(".roll-result");let t="";
+    if(r)t=r.textContent||"";else{const x=body.match(/＞\s*(決定的成功|クリティカル|致命的失敗|ファンブル|スペシャル|成功|失敗)/);if(x)t=x[0]}
+    if(!t||!CF_ANY.test(t))return;
+    const sp=a.querySelector(".speaker"),nm=nsp(sp?sp.textContent:"")||nsp(a.getAttribute("data-speaker"));
+    if(!nm)return;
+    let e=m.get(nm);if(!e){e={n:0,c:0,f:0};m.set(nm,e)}
+    e.n++;if(CF_FUM.test(t))e.f++;else if(CF_CRI.test(t))e.c++;
+  });
+  return m;
+}
+let CFP=null;   // 読み込んだログのダイス集計(名前→{n,c,f})。ログを登録すると反映して空にする
+function cfShow(m){
+  CFP=m&&m.size?m:null;
+  $("cfbox").style.display=CFP?"block":"none";
+  if(!CFP){$("cf_sum").textContent="";return}
+  const by=new Map(list.map(c=>[nsp(c.name),c.name])),ok=[],un=[];
+  CFP.forEach((e,k)=>{const nm=by.get(k);if(nm)ok.push(nm+" 総"+e.n+"回・クリ"+e.c+"回・ファン"+e.f+"回");else un.push(k+" "+e.n+"回")});
+  $("cf_sum").textContent="見つかったダイス: "+(ok.join(" / ")||"登録済みキャラのダイスはありません")+(un.length?"(キャラにない名前: "+un.join(" / ")+")":"");
+}
+// 集計を、同じ名前のキャラの CF通帳 に反映する(同じシナリオ名の分は置き換え)。反映したキャラの人数を返す
+function applyCF(m,title){
+  const t=String(title||"").trim();let n=0,ch=false;
+  list.forEach((c,i)=>{
+    const e=m.get(nsp(c.name)),old=c.cf||[],rest=old.filter(x=>x.title!==t),has=!!(e&&e.n>0);
+    if(!has&&rest.length===old.length)return;
+    const cf=has?rest.concat({title:t,n:e.n,c:e.c,f:e.f}):rest;
+    list[i]=Object.assign({},c,{cf});ch=true;if(has)n++;
+    if(i===pi){$("pe_cfl").innerHTML="";cf.forEach(cfRow)}   // いま編集欄を開いているキャラなら、一覧も更新
+  });
+  if(ch)save();
+  return n;
+}
 function fillPE(){
   const c=cur();
   $("pe_name").value=c.name;$("pe_color").value=c.color;$("pe_ht").value=c.height||"";setBd("pe_bdm","pe_bdd",c.birthday);$("pe_ag").value=aOf(c)>=0?aOf(c):"";silP=silKey(c.sil);silDraw[1]();setPImg(c.image||"");$("pe_im").value="";$("pe_im_url").value=PIC_URL_INIT;
@@ -1636,6 +1735,7 @@ function fillPE(){
   $("pe_spl").innerHTML="";(c.spells||[]).forEach(x=>nmRow($("pe_spl"),x,"呪文名"));
   $("pe_sql").innerHTML="";(c.sequelae||[]).forEach(x=>nmRow($("pe_sql"),x,"後遺症名"));
   $("pe_scl").innerHTML="";(c.scenarios||[]).forEach(scRow);
+  $("pe_cfl").innerHTML="";(c.cf||[]).forEach(cfRow);
   $("pe_paste").value="";$("pe_ta").style.display="none";
 }
 $("pe_im").onchange=e=>{
@@ -1649,7 +1749,7 @@ $("pe_save").onclick=()=>{
   if(list.some((x,j)=>j!==pi&&x.name===n)){toast("同じ名前のキャラがいます");return}
   const old=cur().name;
   const ok=upd({name:n,color:$("pe_color").value,height:parseFloat($("pe_ht").value)||"",birthday:getBd("pe_bdm","pe_bdd"),age:ageIn($("pe_ag").value),sil:silP,image:pimg,tags:parseTags($("pe_tags").value),memo:$("pe_memo").value.trim(),
-    link:$("pe_link").value.trim(),stats:toPairs($("pe_stats").value),skills:toPairs($("pe_skills").value),artifacts:readNm($("pe_artl")),spells:readNm($("pe_spl")),sequelae:readNm($("pe_sql")),scenarios:readSc()});
+    link:$("pe_link").value.trim(),stats:toPairs($("pe_stats").value),skills:toPairs($("pe_skills").value),artifacts:readNm($("pe_artl")),spells:readNm($("pe_spl")),sequelae:readNm($("pe_sql")),scenarios:readSc(),cf:readCf()});
   if(ok)toast("保存しました");
   if(n!==old){stay=true;location.hash="#"+encodeURIComponent(n)}else renderProfile();
 };
@@ -1824,7 +1924,7 @@ function logDates(doc){
   });
   ds.sort();return ds.length?[ds[0],ds[ds.length-1]]:["",""];
 }
-function fillLog(l){$("lhint").textContent=l.z&&!l.url?"旧データ: ログ本体が埋め込まれています。ログの場所(URL)を入れて登録すると、URLに置き換わります":"";$("lt").value=l.title||"";$("lsc").value=l.scenario||"";$("lu").value=l.url||"";$("ld").value=l.date||"";$("lde").value=l.end||"";$("lpl").value=(l.players||[]).join("、");$("lmemo").value=l.memo||""}
+function fillLog(l){cfShow(null);$("lhint").textContent=l.z&&!l.url?"旧データ: ログ本体が埋め込まれています。ログの場所(URL)を入れて登録すると、URLに置き換わります":"";$("lt").value=l.title||"";$("lsc").value=l.scenario||"";$("lu").value=l.url||"";$("ld").value=l.date||"";$("lde").value=l.end||"";$("lpl").value=(l.players||[]).join("、");$("lmemo").value=l.memo||""}
 $("lclr").onclick=()=>{le=-1;fillLog({});$("lgf").value="";refreshLSel()};
 $("lgf").onchange=async ev=>{
   const f=ev.target.files[0];if(!f)return;
@@ -1837,6 +1937,7 @@ $("lgf").onchange=async ev=>{
   const cu=$("lu").value.trim(),auto=!cu||cu.startsWith(LOG_BASE);
   const url=auto?LOG_BASE+f.name.replace(/[%#? ]/g,c=>encodeURIComponent(c)):cu;
   le=-1;refreshLSel();fillLog({title:t,scenario:t,url,date:d1,end:d2,memo:((logs.find(x=>x.title===t)||{}).memo||""),players:ns.filter(x=>x[1]>=3).map(x=>x[0])});
+  cfShow(cfScan(doc));
   toast("ログ名・日付・参加者を読み込みました(ログ本体は保存しません)");
   $("lhint").textContent=(auto?"ログの場所を「"+url+"」に自動入力しました(違うときは直してください)。":"")+(d1?"日付: "+fmtRange(d1,d2)+"(自動検出)。":"日付は見つかりませんでした。")+"検出した発言者: "+ns.map(([n,c])=>n+"("+c+")").join("、")+"(KPなど不要な名前は消してください)";
 };
@@ -1865,9 +1966,9 @@ $("lreg").onclick=()=>{
   const i=le>=0?le:logs.findIndex(x=>x.title===title);
   if(!o.url&&i>=0&&logs[i].z)o.z=logs[i].z;   // URLがない旧データだけ、埋め込みを残す
   if(i>=0)logs[i]=o;else logs.push(o);
-  const added=syncLogToChars(o);
+  const added=syncLogToChars(o),cfn=CFP&&$("cf_on").checked?applyCF(CFP,o.scenario):-1;
   saveLogs();le=-1;fillLog({});$("lgf").value="";renderLogs();refreshScSel();
-  const ad=added?"。参加キャラ"+added+"人の通過シナリオに追加しました":"";
+  const ad=(added?"。参加キャラ"+added+"人の通過シナリオに追加しました":"")+(cfn>=0?"。CF通帳に"+cfn+"人ぶん反映しました":"");
   toast(o.url||o.z?"ログを登録しました"+ad:"ログを登録しました(ログの場所のURLが空なので、リンクは付きません)"+ad,o.url||o.z?3500:6000);
 };
 
