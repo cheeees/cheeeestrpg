@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>クリファン通帳</title>
+<style>
+:root{--bg:#fff;--fg:#333;--mut:#7a6f62;--line:#e6dccb;--main:#8e632b;--deep:#5c3c0f;--accent:#ffd60a;--soft:#fff8d6;--zebra:#fffdf3;--red:#b3402e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;font-size:14px}
+main{max-width:620px;margin:0 auto;padding:20px 14px 40px}
+h1{font-size:20px;color:var(--deep);margin:0 0 12px}
+button,select,input{font:inherit;color:var(--fg);background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 10px;max-width:100%}
+button{min-height:32px;padding:5px 14px;border-radius:99px;background:#fff;color:var(--mut);font-size:13px;line-height:1.2;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button.p{background:var(--main);border-color:var(--main);color:#fff}
+button:not(.p):active{background:#fff1b0}
+#key{padding:5px 12px;line-height:1}
+.top{justify-content:space-between;margin-bottom:4px}.top h1{margin:0;font-size:18px;border-left:4px solid var(--accent);padding-left:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#msg{color:var(--mut);font-size:12px;margin:0 0 8px;white-space:pre-line}#msg:empty{display:none}
+#who button[aria-pressed=true]{background:var(--soft);border-color:var(--main);color:var(--deep);font-weight:700}
+.book{margin-top:14px;border:2px solid var(--main);border-radius:6px 14px 14px 6px;border-left-width:12px;overflow:hidden}
+.head{background:var(--soft);padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
+.head h2{grid-column:1/-1;margin:0;font-size:16px;color:var(--deep);text-align:left}
+.head b{display:block;font-size:30px;color:var(--main);font-variant-numeric:tabular-nums}
+.head div+div+div b{color:var(--red)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:right;white-space:nowrap}
+th{font-size:12px;color:var(--mut);font-weight:400}
+th:nth-child(2),td:nth-child(2){text-align:left;white-space:normal;min-width:130px}
+tbody tr:nth-child(even){background:var(--zebra)}
+td small{display:block;color:var(--mut);font-size:11px;font-weight:400}
+td.c{color:var(--main);font-weight:700}td.f{color:var(--red);font-weight:700}
+.del{border:0;background:none;color:var(--mut);padding:0 4px}
+details{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+summary{cursor:pointer;font-weight:700;color:var(--deep)}
+form{margin-top:10px}form input[type=number]{width:104px}
+</style>
+</head>
+<body>
+<main>
+<div class="row top">
+  <h1>クリファン通帳</h1>
+  <span class="row">
+    <button type="button" id="key"></button>
+    <button type="button" id="reload">ログを読み直す</button>
+    <button type="button" class="p" id="save">保存</button>
+  </span>
+</div>
+<div id="msg" role="status"></div>
+<div class="row" id="who"></div>
+<section class="book">
+  <div class="head" id="head"></div>
+  <div class="scroll"><table><thead><tr><th>日付</th><th>摘要</th><th>ダイス</th><th>クリ</th><th>ファン</th><th>累計C/F</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+<details><summary>手で記帳する</summary>
+  <form class="row" id="add">
+    <input type="date" name="date" required aria-label="日付">
+    <input name="memo" placeholder="摘要(シナリオ名など)" required>
+    <input type="number" name="n" min="0" placeholder="ダイス回数" required>
+    <input type="number" name="c" min="0" placeholder="クリティカル" required>
+    <input type="number" name="f" min="0" placeholder="ファンブル" required>
+    <button class="p">選択中のユーザーに記帳</button>
+  </form>
+</details>
+<details><summary>ログの発言者名をユーザーに結びつける</summary>
+  <p>キャラ名と一致しない発言者は、ここでユーザーを選ぶと数えられます。</p>
+  <div id="alias"></div>
+</details>
+</main>
+<script>
+var OWNER='cheeees', REPO='cheeeestrpg', BRANCH='main';
+var BASE='https://'+OWNER+'.github.io/'+REPO+'/';
+var FILE='data/cfbook.json', TOKEN_KEY='hw_gh_token'; // 色相環と同じトークンを使います
+var API='https://api.github.com/repos/'+OWNER+'/'+REPO+'/contents/'+FILE;
+var USERS=['ぺんたろ','ちーたん'];
+var db={logs:{},manual:[],alias:{}}, sha=null, loaded=false, dirty=false, chars=[], logs=[], sel=0, memToken='';
+var $=function(s){return document.querySelector(s);};
+function el(tag,text,cls){var e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;}
+function msg(t){$('#msg').textContent=t;}
+function norm(s){return (s||'').normalize('NFKC').replace(/\s/g,'');}
+function token(){try{return localStorage.getItem(TOKEN_KEY)||memToken;}catch(e){return memToken;}}
+function headers(){var h={Accept:'application/vnd.github+json'};if(token())h.Authorization='Bearer '+token();return h;}
+function b64(t){var b=new TextEncoder().encode(t),s='';b.forEach(function(x){s+=String.fromCharCode(x);});return btoa(s);}
+function unb64(c){return new TextDecoder().decode(Uint8Array.from(atob(c.replace(/\s/g,'')),function(x){return x.charCodeAt(0);}));}
+
+async function loadDb(){
+  var r=await fetch(API+'?ref='+BRANCH,{headers:headers(),cache:'no-store'});
+  if(r.status!==404){
+    if(!r.ok)throw new Error('保存データを読み込めません('+r.status+')');
+    var j=await r.json(); db=Object.assign(db,JSON.parse(unb64(j.content))); sha=j.sha;
+  }
+  loaded=true;
+}
+
+// 色相環の公開データから、キャラと登録済みログの一覧を取る
+async function loadSite(){
+  var r=await fetch(BASE+'data/wheel.html',{cache:'no-cache'});
+  if(!r.ok)throw new Error('data/wheel.html を読み込めません('+r.status+')');
+  var t=await r.text(), d=new DOMParser().parseFromString(t,'text/html');
+  chars=Array.from(d.querySelectorAll('.pname')).map(function(p){
+    var tags=Array.from(p.closest('.phead').querySelectorAll('.tags span')).map(function(x){return norm(x.textContent.replace(/^#/,''));});
+    return {name:p.textContent.trim(),user:USERS.find(function(u){return tags.indexOf(norm(u))>=0;})||''};
+  });
+  logs=Array.from(d.querySelectorAll('.logi')).map(function(x){
+    var a=x.querySelector('a.lt'), s=x.querySelector('small');
+    return a&&{url:new URL(a.getAttribute('href'),BASE).href,key:a.getAttribute('href').split('/').pop(),title:a.textContent,date:s?s.textContent.split('・')[0].trim():''};
+  }).filter(Boolean);
+}
+
+// 成功/失敗が出た判定だけを数える。出目1〜5=クリティカル、96〜100=ファンブル
+function countLog(html){
+  var d=new DOMParser().parseFromString(html,'text/html'), out={};
+  d.querySelectorAll('article.message').forEach(function(m){
+    var res=m.querySelector('.roll-result'); if(!res)return;
+    var cmd=m.querySelector('.message-text');
+    if(!/(CCB?|CBRB?|RESB?|1D100)/i.test(norm((cmd?cmd.textContent:'')+res.textContent)))return;
+    var name=(m.getAttribute('data-speaker')||'').trim(), re=/(\d{1,3})\s*>\s*(?=[^\d>]*(?:成功|失敗|スペシャル))/g, x;
+    var text=res.textContent.normalize('NFKC');
+    while((x=re.exec(text))){
+      var v=+x[1]; if(!name||v<1||v>100)continue;
+      var o=out[name]||(out[name]={n:0,c:0,f:0});
+      o.n++; if(v<=5)o.c++; if(v>=96)o.f++;
+    }
+  });
+  return out;
+}
+
+async function scan(all){
+  var todo=logs.filter(function(l){return all||!db.logs[l.key];}), ng=[];
+  for(var i=0;i<todo.length;i++){
+    var l=todo[i]; msg('ログを読み込み中 '+(i+1)+'/'+todo.length+' : '+l.title);
+    try{
+      var r=await fetch(l.url,{cache:'no-cache'}); if(!r.ok)throw 0;
+      db.logs[l.key]={title:l.title,date:l.date,counts:countLog(await r.text())}; dirty=true;
+      render();
+    }catch(e){ng.push(l.title);}
+  }
+  msg((todo.length?'ログを'+(todo.length-ng.length)+'件読み込みました。':'新しいログはありません。')+(ng.length?'\n読み込めなかったログ: '+ng.join('、'):'')+(dirty?'\n未保存の内容があります。「保存」を押してください。':''));
+}
+
+function userOf(speaker){
+  var a=db.alias[speaker]||speaker;
+  if(USERS.indexOf(a)>=0)return a;
+  var c=chars.find(function(x){return norm(x.name)===norm(a);});
+  return c?c.user:'';
+}
+function entries(user){
+  var list=[];
+  Object.keys(db.logs).forEach(function(k){
+    var l=db.logs[k], sum={n:0,c:0,f:0}, who=[];
+    Object.keys(l.counts).forEach(function(sp){
+      if(userOf(sp)!==user)return; who.push(sp);
+      ['n','c','f'].forEach(function(p){sum[p]+=l.counts[sp][p];});
+    });
+    if(who.length)list.push(Object.assign({date:l.date,memo:l.title,sub:who.join('、')},sum));
+  });
+  db.manual.forEach(function(m){if((m.user||userOf(m.name))===user)list.push(m);});
+  return list.sort(function(a,b){return a.date.replace(/-/g,'/').localeCompare(b.date.replace(/-/g,'/'));});
+}
+
+function pct(x,n){return (n?(x/n*100).toFixed(1):'0.0')+'%';}
+function cell(main,sub,cls){var td=el('td',main,cls);td.append(el('small',sub));return td;}
+function render(){
+  var who=$('#who'); who.textContent='';
+  USERS.forEach(function(u,i){
+    var b=el('button',u); b.type='button'; b.setAttribute('aria-pressed',i===sel);
+    b.onclick=function(){sel=i;render();}; who.append(b);
+  });
+  var user=USERS[sel];
+  var n=0,cr=0,fu=0, trs=entries(user).map(function(e){
+    n+=e.n; cr+=e.c; fu+=e.f;
+    var tr=el('tr'), memo=el('td',e.memo);
+    if(e.sub)memo.append(el('small',e.sub));
+    if(e.id){
+      var del=el('button','✕','del'); del.title='この記帳を削除';
+      del.onclick=function(){
+        if(del.textContent==='✕'){del.textContent='削除する?';return;}
+        db.manual=db.manual.filter(function(m){return m.id!==e.id;}); changed();
+      };
+      memo.append(el('small','手入力'),del);
+    }
+    tr.append(el('td',e.date.split('〜')[0].replace(/-/g,'/')),memo,el('td',e.n),cell(e.c,pct(e.c,e.n),'c'),cell(e.f,pct(e.f,e.n),'f'),cell(cr+' / '+fu,pct(cr,n)+' / '+pct(fu,n)));
+    return tr;
+  });
+  $('#rows').replaceChildren.apply($('#rows'),trs.reverse()); // 新しい記帳が上
+  var head=$('#head'); head.textContent=''; head.append(el('h2',user+' 様　／　総ダイス '+n+'回'));
+  [['クリティカル',cr],['ファンブル',fu]].forEach(function(p,i){
+    var box=el('div',p[0]); box.append(el('b',(n?(p[1]/n*100).toFixed(1):'0.0')+'%'),p[1]+'回');
+    if(i===1)head.append(box); else head.append(box);
+  });
+  head.lastChild.querySelector('b').style.color='var(--red)';
+  head.children[1].querySelector('b').style.color='var(--main)';
+
+  var names={}; Object.values(db.logs).forEach(function(l){Object.keys(l.counts).forEach(function(s){names[s]=(names[s]||0)+l.counts[s].n;});});
+  var al=$('#alias'); al.textContent='';
+  Object.keys(names).filter(function(s){return db.alias[s]||!userOf(s);}).forEach(function(s){
+    var row=el('label',s+'('+names[s]+'回) → ','row'), op=el('select');
+    op.append(new Option('数えない',''));
+    USERS.forEach(function(u){op.append(new Option(u,u));});
+    op.value=db.alias[s]?userOf(s):'';
+    op.onchange=function(){if(op.value)db.alias[s]=op.value;else delete db.alias[s];changed();};
+    row.append(op); al.append(row);
+  });
+}
+
+function changed(){dirty=true;render();save();}
+function askToken(){
+  var v=window.prompt('GitHubのトークンを入力してください(Contents: Read and write)。\nこの端末のブラウザ内にだけ保存されます。\n空欄でOKを押すと、保存済みのトークンを削除します。',token());
+  if(v===null)return;
+  memToken=v.trim(); try{if(memToken)localStorage.setItem(TOKEN_KEY,memToken);else localStorage.removeItem(TOKEN_KEY);}catch(e){}
+  refreshKey(); msg(memToken?'トークンを設定しました':'トークンを削除しました');
+}
+function refreshKey(){
+  var has=!!token(), k=$('#key');
+  k.textContent=has?'🔑':'🔒';
+  k.title=has?'トークン入力済み(押すと変更・削除)':'トークンを入力';
+}
+var saving=Promise.resolve();
+function save(){saving=saving.then(doSave);return saving;}
+async function doSave(){
+  if(!loaded){msg('保存データを読み込めていないので、保存を止めています。再読み込みしてください。');return;}
+  if(!token()){msg('未保存です。🔒 ボタンでトークンを入力してから「保存」を押してください。');return;}
+  try{
+    var body={message:'クリファン通帳を更新',branch:BRANCH,content:b64(JSON.stringify(db,null,1)+'\n')};
+    if(sha)body.sha=sha;
+    var r=await fetch(API,{method:'PUT',headers:headers(),body:JSON.stringify(body)});
+    if(r.status===409||r.status===422)throw new Error('ほかの端末で更新されています。ページを再読み込みしてから、もう一度入力してください。');
+    if(!r.ok)throw new Error('保存に失敗しました('+r.status+')。トークンの権限を確認してください。');
+    sha=(await r.json()).content.sha; dirty=false; msg('GitHubに保存しました。');
+  }catch(e){msg(e.message);}
+}
+
+var busy=true;
+function lock(v){busy=v;['#save','#reload','#add button'].forEach(function(s){$(s).disabled=v;});}
+$('#save').onclick=save;
+$('#key').onclick=askToken;
+refreshKey();
+$('#reload').onclick=async function(){lock(true);await scan(true);lock(false);};
+$('#add').onsubmit=function(ev){
+  ev.preventDefault(); if(busy)return;
+  var f=new FormData(ev.target), m={id:Date.now().toString(36),user:USERS[sel],date:f.get('date'),memo:f.get('memo'),n:+f.get('n'),c:+f.get('c'),f:+f.get('f')};
+  if(m.c+m.f>m.n){msg('クリティカルとファンブルの合計が、ダイス回数を超えています。');return;}
+  db.manual.push(m); ev.target.reset(); changed();
+};
+window.onbeforeunload=function(e){if(dirty)e.preventDefault();};
+(async function(){
+  lock(true);
+  try{msg('読み込み中…');await loadDb();await loadSite();render();await scan(false);lock(false);}
+  catch(e){msg(e.message);$('#key').disabled=false;}
+})();
+</script>
+</body>
+</html>
