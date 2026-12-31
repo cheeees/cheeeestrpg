@@ -5,54 +5,85 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>クリファン通帳</title>
 <style>
-:root{--bg:#fff;--fg:#333;--mut:#7a6f62;--line:#e6dccb;--main:#8e632b;--deep:#5c3c0f;--accent:#ffd60a;--soft:#fff8d6;--zebra:#fffdf3;--red:#b3402e}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;font-size:14px}
-main{max-width:620px;margin:0 auto;padding:20px 14px 40px}
-h1{font-size:20px;color:var(--deep);margin:0 0 12px}
-button,select,input{font:inherit;color:var(--fg);background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 10px;max-width:100%}
-button{min-height:32px;padding:5px 14px;border-radius:99px;background:#fff;color:var(--mut);font-size:13px;line-height:1.2;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
-button.p{background:var(--main);border-color:var(--main);color:#fff}
-button:not(.p):active{background:#fff1b0}
-#key{padding:5px 12px;line-height:1}
-.top{justify-content:space-between;margin-bottom:4px}.top h1{margin:0;font-size:18px;border-left:4px solid var(--accent);padding-left:8px}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-#msg{color:var(--mut);font-size:12px;margin:0 0 8px;white-space:pre-line}#msg:empty{display:none}
-#who button[aria-pressed=true]{background:var(--main);border-color:var(--main);color:#fff}
-.book{margin-top:14px}
-.head{background:var(--deep);color:#fff;border-radius:10px 10px 0 0;padding:10px 12px}
-.head h2{margin:0;font-size:17px;letter-spacing:.08em;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.head p{margin:4px 0 0;font-size:12px;opacity:.9}
-.paper{color:var(--fg)}
-.cap{display:flex;justify-content:space-between;padding:8px 6px;font-size:12px;color:var(--deep);font-weight:700}
-.scroll{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-th{background:var(--deep);color:#fff;font-size:11px;font-weight:700;border:1px solid var(--main);padding:5px 2px}
-td{border:solid var(--line);border-width:0 1px 1px;height:40px;padding:3px 4px;text-align:right;white-space:nowrap;font-size:13px}
-td:nth-child(1){text-align:center}
-td:nth-child(2){text-align:left;white-space:normal;min-width:96px;width:100%;overflow-wrap:anywhere}
-td small{display:block;color:var(--mut);font-size:10px}
-td.c{color:var(--main);font-weight:700}td.f{color:var(--red);font-weight:700}
-.del{border:0;background:none;min-height:0;padding:0 4px;font-size:11px}
-.foot{display:grid;grid-template-columns:1fr 1fr;border-top:3px double var(--deep);margin-top:6px;text-align:center;padding:8px 0 4px}
-.foot b{display:block;font-size:24px;color:var(--main)}.foot div+div b{color:var(--red)}
-.pager{display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:var(--deep);font-weight:700}
-.pager button:disabled{opacity:.35;cursor:default}
-details{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-summary{cursor:pointer;font-weight:700;color:var(--deep)}
-form{margin-top:10px}form input[type=number]{width:104px}
-tbody tr:nth-child(even){background:var(--zebra)}
-.cap,.foot{background:var(--soft)}
-th,td{padding-left:clamp(7px,2.4vw,14px);padding-right:clamp(7px,2.4vw,14px)}
-.cap{padding-left:12px;padding-right:12px}
-.foot{display:flex;justify-content:center;margin-top:0;padding:10px 0;border-top:2px solid var(--deep)}
-.foot div{min-width:128px;padding:0 14px}
-.foot div+div{border-left:1px solid var(--main)}
-.end{margin-top:10px;height:28px;background:var(--deep);border-radius:0 0 10px 10px}
+:where(#cf-root){--bg:#fff;--fg:#333;--mut:#7a6f62;--line:#e6dccb;--main:#8e632b;--deep:#5c3c0f;--accent:#ffd60a;--soft:#fff8d6;--zebra:#fffdf3;--red:#b3402e}
+:where(#cf-root) *{box-sizing:border-box}
+:where(#cf-root){margin:0;background:var(--bg);color:var(--fg);font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;font-size:14px}
+:where(#cf-root){max-width:620px;margin:0 auto;padding:20px 14px 40px}
+:where(#cf-root) h1{font-size:20px;color:var(--deep);margin:0 0 12px}
+:where(#cf-root) button,:where(#cf-root) select,:where(#cf-root) input{font:inherit;color:var(--fg);background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 10px;max-width:100%}
+:where(#cf-root) button{min-height:32px;padding:5px 14px;border-radius:99px;background:#fff;color:var(--mut);font-size:13px;line-height:1.2;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:where(#cf-root) button.p{background:var(--main);border-color:var(--main);color:#fff}
+:where(#cf-root) button:not(.p):active{background:#fff1b0}
+:where(#cf-root) #key{padding:5px 12px;line-height:1}
+:where(#cf-root) .top{justify-content:space-between;margin-bottom:4px}
+:where(#cf-root) .top h1{margin:0;font-size:18px;border-left:4px solid var(--accent);padding-left:8px}
+:where(#cf-root) .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+:where(#cf-root) #msg{color:var(--mut);font-size:12px;margin:0 0 8px;white-space:pre-line}
+:where(#cf-root) #msg:empty{display:none}
+:where(#cf-root) #who button[aria-pressed=true]{background:var(--main);border-color:var(--main);color:#fff}
+:where(#cf-root) .book{margin-top:14px}
+:where(#cf-root) .head{background:var(--deep);color:#fff;border-radius:10px 10px 0 0;padding:10px 12px}
+:where(#cf-root) .head h2{margin:0;font-size:17px;letter-spacing:.08em;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+:where(#cf-root) .head p{margin:4px 0 0;font-size:12px;opacity:.9}
+:where(#cf-root) .paper{color:var(--fg)}
+:where(#cf-root) .cap{display:flex;justify-content:space-between;padding:8px 6px;font-size:12px;color:var(--deep);font-weight:700}
+:where(#cf-root) .scroll{overflow-x:auto}
+:where(#cf-root) table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+:where(#cf-root) th{background:var(--deep);color:#fff;font-size:11px;font-weight:700;border:1px solid var(--main);padding:5px 2px}
+:where(#cf-root) td{border:solid var(--line);border-width:0 1px 1px;height:40px;padding:3px 4px;text-align:right;white-space:nowrap;font-size:13px}
+:where(#cf-root) td:nth-child(1){text-align:center}
+:where(#cf-root) td:nth-child(2){text-align:left;white-space:normal;min-width:96px;width:100%;overflow-wrap:anywhere}
+:where(#cf-root) td small{display:block;color:var(--mut);font-size:10px}
+:where(#cf-root) td.c{color:var(--main);font-weight:700}
+:where(#cf-root) td.f{color:var(--red);font-weight:700}
+:where(#cf-root) .del{border:0;background:none;min-height:0;padding:0 4px;font-size:11px}
+:where(#cf-root) .foot{display:grid;grid-template-columns:1fr 1fr;border-top:3px double var(--deep);margin-top:6px;text-align:center;padding:8px 0 4px}
+:where(#cf-root) .foot b{display:block;font-size:24px;color:var(--main)}
+:where(#cf-root) .foot div+div b{color:var(--red)}
+:where(#cf-root) .pager{display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:var(--deep);font-weight:700}
+:where(#cf-root) .pager button:disabled{opacity:.35;cursor:default}
+:where(#cf-root) details{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+:where(#cf-root) summary{cursor:pointer;font-weight:700;color:var(--deep)}
+:where(#cf-root) form{margin-top:10px}
+:where(#cf-root) form input[type=number]{width:104px}
+:where(#cf-root) tbody tr:nth-child(even){background:var(--zebra)}
+:where(#cf-root) .cap,:where(#cf-root) .foot{background:var(--soft)}
+:where(#cf-root) th,:where(#cf-root) td{padding-left:clamp(7px,2.4vw,14px);padding-right:clamp(7px,2.4vw,14px)}
+:where(#cf-root) .cap{padding-left:12px;padding-right:12px}
+:where(#cf-root) .foot{display:flex;justify-content:center;margin-top:0;padding:10px 0;border-top:2px solid var(--deep)}
+:where(#cf-root) .foot div{min-width:128px;padding:0 14px}
+:where(#cf-root) .foot div+div{border-left:1px solid var(--main)}
+:where(#cf-root) .end{margin-top:10px;height:28px;background:var(--deep);border-radius:0 0 10px 10px}
+
+/* 埋め込み用: 左右の余白をなくして、表を画面幅に収める */
+:where(#cf-root){padding:8px 0 24px}
+:where(#cf-root) .foot{border-top:0;border-bottom:2px solid var(--deep)}
+:where(#cf-root) .scroll{overflow-x:visible}
+:where(#cf-root) table{letter-spacing:0}
+:where(#cf-root) th,:where(#cf-root) td{padding-left:clamp(3px,1vw,10px);padding-right:clamp(3px,1vw,10px)}
+:where(#cf-root) td:nth-child(2){min-width:0}
+
+/* どの幅でも横スクロールしない:枠の幅に合わせて列と文字が縮む */
+:where(#cf-root){container-type:inline-size;width:100%;min-width:0;overflow-wrap:anywhere}
+:where(#cf-root) .scroll{overflow:hidden}
+:where(#cf-root) table{table-layout:fixed;width:100%}
+:where(#cf-root) th:nth-child(1){width:14%}
+:where(#cf-root) th:nth-child(2){width:36%}
+:where(#cf-root) th:nth-child(3){width:11%}
+:where(#cf-root) th:nth-child(4),:where(#cf-root) th:nth-child(5){width:12%}
+:where(#cf-root) th:nth-child(6){width:15%}
+:where(#cf-root) th,:where(#cf-root) td{padding-left:2px;padding-right:2px;white-space:normal;overflow-wrap:anywhere}
+:where(#cf-root) th{font-size:clamp(8px,2.8cqw,11px)}
+:where(#cf-root) td{font-size:clamp(8px,3.2cqw,13px)}
+:where(#cf-root) td small{font-size:clamp(7px,2.4cqw,10px)}
+:where(#cf-root) td:nth-child(2){width:auto}
+:where(#cf-root) .cap{flex-wrap:wrap}
+:where(#cf-root) .foot div{min-width:0;flex:1;max-width:180px;padding:0 6px}
+:where(#cf-root) input,:where(#cf-root) select{min-width:0}
 </style>
 </head>
 <body>
-<main>
+<div id="cf-root">
 <div class="row top">
   <h1>クリファン通帳</h1>
   <span class="row">
@@ -67,8 +98,8 @@ th,td{padding-left:clamp(7px,2.4vw,14px);padding-right:clamp(7px,2.4vw,14px)}
   <div class="head" id="head"></div>
   <div class="paper">
     <div class="cap" id="cap"></div>
-    <div class="scroll"><table><thead><tr><th>月日</th><th>摘要</th><th>総</th><th>C</th><th>F</th><th>累計</th></tr></thead><tbody id="rows"></tbody></table></div>
     <div class="foot" id="foot"></div>
+    <div class="scroll"><table><thead><tr><th>月日</th><th>摘要</th><th>総</th><th>C</th><th>F</th><th>累計</th></tr></thead><tbody id="rows"></tbody></table></div>
   </div>
   <div class="pager"><button type="button" id="prev">◀ 前の年</button><span id="page"></span><button type="button" id="next">次の年 ▶</button></div>
   <div class="end" aria-hidden="true"></div>
@@ -87,7 +118,7 @@ th,td{padding-left:clamp(7px,2.4vw,14px);padding-right:clamp(7px,2.4vw,14px)}
   <p>キャラ名と一致しない発言者は、ここでユーザーを選ぶと数えられます。</p>
   <div id="alias"></div>
 </details>
-</main>
+</div>
 <script>
 var OWNER='cheeees', REPO='cheeeestrpg', BRANCH='main';
 var BASE='https://'+OWNER+'.github.io/'+REPO+'/';
