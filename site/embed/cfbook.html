@@ -80,6 +80,24 @@
 :where(#cf-root) .cap{flex-wrap:wrap}
 :where(#cf-root) .foot div{min-width:0;flex:1;max-width:180px;padding:0 6px}
 :where(#cf-root) input,:where(#cf-root) select{min-width:0}
+
+/* ほかのページ(ひな形)と同じ左右の余白 */
+:where(#cf-root){max-width:1000px;margin:0;padding:18px}
+@media (max-width:650px){:where(#cf-root){padding:10px}}
+/* 列の幅と、文字の左右の余白 */
+:where(#cf-root) th:nth-child(1){width:17%}
+:where(#cf-root) th:nth-child(2){width:41%}
+:where(#cf-root) th:nth-child(n+3){width:14%}
+:where(#cf-root) th,:where(#cf-root) td{padding-left:clamp(5px,1.8cqw,14px);padding-right:clamp(5px,1.8cqw,14px)}
+:where(#cf-root) th{font-size:11px}
+:where(#cf-root) td{font-size:clamp(10px,3.4cqw,13px)}
+:where(#cf-root) td small{font-size:clamp(8px,2.6cqw,10px)}
+/* 表の左右の外枠は引かない(茶色の帯からはみ出さないように) */
+:where(#cf-root) th:first-child,:where(#cf-root) td:first-child{border-left:0}
+:where(#cf-root) th:last-child,:where(#cf-root) td:last-child{border-right:0}
+/* 月日などの行は、縦の区切り線だけにする */
+:where(#cf-root) th{border-top:0;border-bottom:0}
+:where(#cf-root) .foot{border-bottom:0}
 </style>
 </head>
 <body>
@@ -99,7 +117,7 @@
   <div class="paper">
     <div class="cap" id="cap"></div>
     <div class="foot" id="foot"></div>
-    <div class="scroll"><table><thead><tr><th>月日</th><th>摘要</th><th>総</th><th>C</th><th>F</th><th>累計</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="scroll"><table><thead><tr><th>月日</th><th>摘要</th><th>総</th><th>C</th><th>F</th></tr></thead><tbody id="rows"></tbody></table></div>
   </div>
   <div class="pager"><button type="button" id="prev">◀ 前の年</button><span id="page"></span><button type="button" id="next">次の年 ▶</button></div>
   <div class="end" aria-hidden="true"></div>
@@ -225,13 +243,12 @@ function render(){
   if(!years.length)years=[String(new Date().getFullYear())];
   if(years.indexOf(year)<0)year=years[years.length-1];
   var idx=years.indexOf(year);
-  var n=0,cr=0,fu=0, yn=0,yc=0,yf=0, total=0, trs=[];
+  var yn=0,yc=0,yf=0, total=0, trs=[];
   function row(cells,cls){var tr=el('tr',null,cls);tr.append.apply(tr,cells);trs.push(tr);}
   all.forEach(function(e){
     total+=e.n;
     var y=years.indexOf(yearOf(e));
     if(y>idx)return;
-    n+=e.n; cr+=e.c; fu+=e.f;
     if(y<idx)return;
     yn+=e.n; yc+=e.c; yf+=e.f;
     var memo=el('td',e.memo);
@@ -245,9 +262,9 @@ function render(){
       memo.append(el('small','手入力'),del);
     }
     var md=(e.date||'').split('〜')[0].slice(5).replace(/-/g,'/');
-    row([el('td',md),memo,el('td',e.n),cell(e.c,pct(e.c,e.n),'c'),cell(e.f,pct(e.f,e.n),'f'),cell(cr+'/'+fu,'')]);
+    row([el('td',md),memo,el('td',e.n),cell(e.c,pct(e.c,e.n),'c'),cell(e.f,pct(e.f,e.n),'f')]);
   });
-  while(trs.length<10)row([1,2,3,4,5,6].map(function(){return el('td','');})); // 空き行
+  while(trs.length<10)row([1,2,3,4,5].map(function(){return el('td','');})); // 空き行
   $('#rows').replaceChildren.apply($('#rows'),trs);
 
   var h=el('h2'); h.append(el('span','クリファン普通預金通帳'),el('span',user+' 様'));
