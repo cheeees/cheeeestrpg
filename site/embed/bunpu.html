@@ -71,7 +71,6 @@
 
 <div id="bp-root">
 <main>
-  <h1 id="ttl">キャラ分布マップ</h1>
   <div class="bar" id="topbar">
     <button class="b" id="back" type="button" hidden>‹ 一覧に戻る</button>
     <button class="b s" id="editToggle" type="button" hidden>✎ 編集モードにする</button>
@@ -225,6 +224,7 @@ var TOKEN_KEY="hw_gh_token", MAP_DIR="data/bunpu/map", PIC_DIR="data/bunpu/pic";
   }
   $("sortSel").onchange=function(){sortMode=this.value;renderList()};
   async function openMap(m){
+    if(!(history.state&&history.state.bpMap))history.pushState({bpMap:1},"");
     cur=m;state={size:11,trim:true,pos:{},memo:{}};curSha=null;dirty=false;memoEdit=false;sel=null;
     $("listView").hidden=true;$("mapView").hidden=false;$("back").hidden=false;$("ttl").textContent=m.name;
     $("board").innerHTML='<div class="msg">読み込み中…</div>';
@@ -415,11 +415,15 @@ var TOKEN_KEY="hw_gh_token", MAP_DIR="data/bunpu/map", PIC_DIR="data/bunpu/pic";
       if(m)openMap(m);else goList()
     }catch(e){toast(e.message)}b.disabled=false
   };
-  function goList(){
-    if(dirty&&!confirm("保存していない変更があります。破棄して戻りますか?"))return;
+  /* 一覧へ戻る。端末の「戻る」も同じ動きにする */
+  function goList(){if(history.state&&history.state.bpMap)history.back();else closeMap()}
+  function closeMap(){
+    if(dirty&&!confirm("保存していない変更があります。破棄して戻りますか?")){history.pushState({bpMap:1},"");return}
     dirty=false;memoEdit=false;sel=null;cur=null;closeGear();$("gear").hidden=true;$("mapView").hidden=true;$("listView").hidden=false;$("back").hidden=true;$("ttl").textContent="キャラ分布マップ";loadList()
   }
   $("back").onclick=goList;
+  window.addEventListener("popstate",function(){if(cur&&!(history.state&&history.state.bpMap))closeMap()});
+  if(history.state&&history.state.bpMap)history.replaceState(null,""); /* 再読み込み直後は一覧から */
   /* マップ追加: 画像を選ぶ → 名前を確認(ファイル名が初期値) → 追加 */
   var pend=null;
   function cleanName(n){return n.trim().replace(/[\\\/?#%:*"<>|.]/g,"").slice(0,40)}
