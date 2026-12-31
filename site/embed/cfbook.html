@@ -254,10 +254,10 @@ function render(){
   if(!years.length)years=[String(new Date().getFullYear())];
   if(years.indexOf(year)<0)year=years[years.length-1];
   var idx=years.indexOf(year);
-  var yn=0,yc=0,yf=0, total=0, ym=0, trs=[];
+  var yn=0,yc=0,yf=0, total=0, money=0, ym=0, trs=[];
   function row(cells,cls){var tr=el('tr',null,cls);tr.append.apply(tr,cells);trs.push(tr);}
   all.forEach(function(e){
-    total+=e.n;
+    total+=e.n; money+=yen(e);
     var y=years.indexOf(yearOf(e));
     if(y>idx)return;
     if(y<idx)return;
@@ -282,10 +282,9 @@ function render(){
   $('#rows').replaceChildren.apply($('#rows'),trs);
 
   var h=el('h2'); h.append(el('span','クリファン普通預金通帳'),el('span',user+' 様'));
+  $('#head').replaceChildren(h,el('p','残高 '+fmt(money)+'円','bal'),el('p','全期間 ダイス'+total+'回'));
   var label=year==='日付なし'?year:year+'年';
-  $('#head').replaceChildren(h,el('p',label+'の残高 '+fmt(ym)+'円','bal'),el('p','全期間 ダイス'+total+'回'));
-  
-  $('#cap').replaceChildren(el('span',label+'分'),el('span','この年 ダイス'+yn+'回'));
+  $('#cap').replaceChildren(el('span',label+'分'),el('span','この年 ダイス'+yn+'回・'+fmt(ym)+'円'));
   $('#foot').replaceChildren.apply($('#foot'),[['クリティカル率',yc],['ファンブル率',yf]].map(function(p){
     var box=el('div',p[0]); box.append(el('b',pct(p[1],yn)),el('span',p[1]+'回')); return box;
   }));
