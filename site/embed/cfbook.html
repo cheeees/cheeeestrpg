@@ -98,6 +98,11 @@
 /* 月日などの行は、縦の区切り線だけにする */
 :where(#cf-root) th{border-top:0;border-bottom:0}
 :where(#cf-root) .foot{border-bottom:0}
+:where(#cf-root) th:nth-child(1){width:16%}
+:where(#cf-root) th:nth-child(2){width:32%}
+:where(#cf-root) th:nth-child(n+3){width:12%}
+:where(#cf-root) th:nth-child(6){width:16%}
+:where(#cf-root) .head p.bal{font-size:22px;font-weight:700;opacity:1}
 </style>
 </head>
 <body>
@@ -117,7 +122,7 @@
   <div class="paper">
     <div class="cap" id="cap"></div>
     <div class="foot" id="foot"></div>
-    <div class="scroll"><table><thead><tr><th>月日</th><th>摘要</th><th>総</th><th>C</th><th>F</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="scroll"><table><thead><tr><th>月日</th><th>摘要</th><th>総</th><th>C</th><th>F</th><th>金額</th></tr></thead><tbody id="rows"></tbody></table></div>
   </div>
   <div class="pager"><button type="button" id="prev">◀ 前の年</button><span id="page"></span><button type="button" id="next">次の年 ▶</button></div>
   <div class="end" aria-hidden="true"></div>
@@ -126,9 +131,12 @@
   <form class="row" id="add">
     <input type="date" name="date" required aria-label="日付">
     <input name="memo" placeholder="摘要(シナリオ名など)" required>
-    <input type="number" name="n" min="0" placeholder="ダイス回数" required>
-    <input type="number" name="c" min="0" placeholder="クリティカル" required>
-    <input type="number" name="f" min="0" placeholder="ファンブル" required>
+    <input type="number" name="n" min="0" placeholder="ダイス回数" aria-label="ダイス回数">
+    <input type="number" name="c" min="0" placeholder="クリティカル" aria-label="クリティカル">
+    <input type="number" name="f" min="0" placeholder="ファンブル" aria-label="ファンブル">
+    <input type="number" name="h" min="0" placeholder="うち100ファン" aria-label="うち100ファン">
+    <input type="number" name="lost" min="0" placeholder="ロスト" aria-label="ロスト">
+    <input type="number" name="jlost" min="0" placeholder="自陣ロスト" aria-label="自陣ロスト">
     <button class="p">選択中のユーザーに記帳</button>
   </form>
 </details>
@@ -143,6 +151,7 @@ var BASE='https://'+OWNER+'.github.io/'+REPO+'/';
 var FILE='data/cfbook.json', TOKEN_KEY='hw_gh_token'; // 色相環と同じトークンを使います
 var API='https://api.github.com/repos/'+OWNER+'/'+REPO+'/contents/'+FILE;
 var USERS=['ぺんたろ','ちーたん'];
+var PRICE={f:100,h:500,lost:1000,jlost:2000};
 var db={logs:{},manual:[],alias:{}}, sha=null, loaded=false, dirty=false, chars=[], logs=[], sel=0, memToken='', year=null;
 var $=function(s){return document.querySelector(s);};
 function el(tag,text,cls){var e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;}
@@ -188,20 +197,20 @@ function countLog(html){
     var text=res.textContent.normalize('NFKC');
     while((x=re.exec(text))){
       var v=+x[1]; if(!name||v<1||v>100)continue;
-      var o=out[name]||(out[name]={n:0,c:0,f:0});
-      o.n++; if(v<=5)o.c++; if(v>=96)o.f++;
+      var o=out[name]||(out[name]={n:0,c:0,f:0,h:0});
+      o.n++; if(v===100)o.h++; if(v<=5)o.c++; if(v>=96)o.f++;
     }
   });
   return out;
 }
 
 async function scan(all){
-  var todo=logs.filter(function(l){return all||!db.logs[l.key]||db.logs[l.key].v!==2;}), ng=[];
+  var todo=logs.filter(function(l){return all||!db.logs[l.key]||db.logs[l.key].v!==3;}), ng=[];
   for(var i=0;i<todo.length;i++){
     var l=todo[i]; msg('ログを読み込み中 '+(i+1)+'/'+todo.length+' : '+l.title);
     try{
       var r=await fetch(l.url,{cache:'no-cache'}); if(!r.ok)throw 0;
-      db.logs[l.key]={v:2,title:l.title,date:l.date,counts:countLog(await r.text())}; dirty=true;
+      db.logs[l.key]={v:3,title:l.title,date:l.date,counts:countLog(await r.text())}; dirty=true;
       render();
     }catch(e){ng.push(l.title);}
   }
@@ -217,10 +226,10 @@ function userOf(speaker){
 function entries(user){
   var list=[];
   Object.keys(db.logs).forEach(function(k){
-    var l=db.logs[k], sum={n:0,c:0,f:0}, who=[];
+    var l=db.logs[k], sum={n:0,c:0,f:0,h:0}, who=[];
     Object.keys(l.counts).forEach(function(sp){
       if(userOf(sp)!==user)return; who.push(sp);
-      ['n','c','f'].forEach(function(p){sum[p]+=l.counts[sp][p];});
+      ['n','c','f','h'].forEach(function(p){sum[p]+=l.counts[sp][p]||0;});
     });
     if(who.length)list.push(Object.assign({date:l.date,memo:l.title,sub:who.join('、')},sum));
   });
@@ -228,6 +237,8 @@ function entries(user){
   return list.sort(function(a,b){return a.date.replace(/-/g,'/').localeCompare(b.date.replace(/-/g,'/'));});
 }
 
+function yen(e){var h=e.h||0;return ((e.f||0)-h)*PRICE.f+h*PRICE.h+(e.lost||0)*PRICE.lost+(e.jlost||0)*PRICE.jlost;}
+function fmt(v){return v.toLocaleString('ja-JP');}
 function pct(x,n){return (n?(x/n*100).toFixed(1):'0.0')+'%';}
 function cell(main,sub,cls){var td=el('td',main,cls);td.append(el('small',sub));return td;}
 function render(){
@@ -243,16 +254,19 @@ function render(){
   if(!years.length)years=[String(new Date().getFullYear())];
   if(years.indexOf(year)<0)year=years[years.length-1];
   var idx=years.indexOf(year);
-  var yn=0,yc=0,yf=0, total=0, trs=[];
+  var yn=0,yc=0,yf=0, total=0, ym=0, trs=[];
   function row(cells,cls){var tr=el('tr',null,cls);tr.append.apply(tr,cells);trs.push(tr);}
   all.forEach(function(e){
     total+=e.n;
     var y=years.indexOf(yearOf(e));
     if(y>idx)return;
     if(y<idx)return;
-    yn+=e.n; yc+=e.c; yf+=e.f;
+    yn+=e.n; yc+=e.c; yf+=e.f; ym+=yen(e);
     var memo=el('td',e.memo);
     if(e.sub)memo.append(el('small',e.sub));
+    if(e.h)memo.append(el('small','100ファン '+e.h));
+    if(e.lost)memo.append(el('small','ロスト '+e.lost));
+    if(e.jlost)memo.append(el('small','自陣ロスト '+e.jlost));
     if(e.id){
       var del=el('button','✕','del'); del.title='この記帳を削除';
       del.onclick=function(){
@@ -262,15 +276,16 @@ function render(){
       memo.append(el('small','手入力'),del);
     }
     var md=(e.date||'').split('〜')[0].slice(5).replace(/-/g,'/');
-    row([el('td',md),memo,el('td',e.n),cell(e.c,pct(e.c,e.n),'c'),cell(e.f,pct(e.f,e.n),'f')]);
+    row([el('td',md),memo,el('td',e.n),cell(e.c,pct(e.c,e.n),'c'),cell(e.f,pct(e.f,e.n),'f'),el('td',fmt(yen(e)))]);
   });
-  while(trs.length<10)row([1,2,3,4,5].map(function(){return el('td','');})); // 空き行
+  while(trs.length<10)row([1,2,3,4,5,6].map(function(){return el('td','');})); // 空き行
   $('#rows').replaceChildren.apply($('#rows'),trs);
 
   var h=el('h2'); h.append(el('span','クリファン普通預金通帳'),el('span',user+' 様'));
-  $('#head').replaceChildren(h,el('p','全期間 ダイス'+total+'回'));
   var label=year==='日付なし'?year:year+'年';
-  $('#cap').replaceChildren(el('span',label+'分'),el('span','この年のダイス '+yn+'回'));
+  $('#head').replaceChildren(h,el('p',label+'の残高 '+fmt(ym)+'円','bal'),el('p','全期間 ダイス'+total+'回'));
+  
+  $('#cap').replaceChildren(el('span',label+'分'),el('span','この年 ダイス'+yn+'回'));
   $('#foot').replaceChildren.apply($('#foot'),[['クリティカル率',yc],['ファンブル率',yf]].map(function(p){
     var box=el('div',p[0]); box.append(el('b',pct(p[1],yn)),el('span',p[1]+'回')); return box;
   }));
@@ -327,7 +342,8 @@ refreshKey();
 $('#reload').onclick=async function(){lock(true);await scan(true);lock(false);};
 $('#add').onsubmit=function(ev){
   ev.preventDefault(); if(busy)return;
-  var f=new FormData(ev.target), m={id:Date.now().toString(36),user:USERS[sel],date:f.get('date'),memo:f.get('memo'),n:+f.get('n'),c:+f.get('c'),f:+f.get('f')};
+  var f=new FormData(ev.target), m={id:Date.now().toString(36),user:USERS[sel],date:f.get('date'),memo:f.get('memo'),n:+f.get('n'),c:+f.get('c'),f:+f.get('f'),h:+f.get('h'),lost:+f.get('lost'),jlost:+f.get('jlost')};
+  if(m.h>m.f){msg('100ファンは、ファンブルの回数以内で入力してください。');return;}
   if(m.c+m.f>m.n){msg('クリティカルとファンブルの合計が、ダイス回数を超えています。');return;}
   db.manual.push(m); year=m.date.slice(0,4); ev.target.reset(); changed();
 };
