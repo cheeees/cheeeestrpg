@@ -146,3 +146,27 @@ body > main { min-height: 50vh; }   /* 埋め込みパーツの中の <main> に
   position: fixed !important; top: 0; left: 0; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none;
   visibility: hidden !important;   /* フォーカスされない = ラベルを押してもスクロールしない */
 }
+
+/* ■ メニューを1行に収める */
+.site-header .site-nav { min-width: 0; max-width: 100%; }
+.site-header .nav-list {
+  flex-wrap: nowrap;
+  overflow-x: auto;        /* 入りきらない分は横スクロール */
+  scrollbar-width: none;   /* スクロールバーは隠す */
+  padding: 4px;
+}
+.site-header .nav-list a { white-space: nowrap; }
+/* 余裕があるときは中央揃え */
+.site-header .nav-list li:first-child { margin-left: auto; }
+.site-header .nav-list li:last-child { margin-right: auto; }
+
+/* PC・タブレット: ロゴを少し縮めて、横に並びやすくする */
+@media (min-width: 768px) {
+  .site-header h1 { flex: 1 1 300px; max-width: 500px; }
+}
+
+/* スマホ: 文字と間隔を詰める */
+@media (max-width: 767px) {
+  .site-header .nav-list { gap: 0; font-size: .75rem; }
+  .site-header .nav-list a { padding-left: 4px; padding-right: 4px; }
+}
