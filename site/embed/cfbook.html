@@ -18,24 +18,37 @@ button:not(.p):active{background:#fff1b0}
 .top{justify-content:space-between;margin-bottom:4px}.top h1{margin:0;font-size:18px;border-left:4px solid var(--accent);padding-left:8px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #msg{color:var(--mut);font-size:12px;margin:0 0 8px;white-space:pre-line}#msg:empty{display:none}
-#who button[aria-pressed=true]{background:var(--soft);border-color:var(--main);color:var(--deep);font-weight:700}
-.book{margin-top:14px;border:2px solid var(--main);border-radius:6px 14px 14px 6px;border-left-width:12px;overflow:hidden}
-.head{background:var(--soft);padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
-.head h2{grid-column:1/-1;margin:0;font-size:16px;color:var(--deep);text-align:left}
-.head b{display:block;font-size:30px;color:var(--main);font-variant-numeric:tabular-nums}
-.head div+div+div b{color:var(--red)}
+#who button[aria-pressed=true]{background:var(--main);border-color:var(--main);color:#fff}
+.book{margin-top:14px}
+.head{background:var(--deep);color:#fff;border-radius:10px 10px 0 0;padding:10px 12px}
+.head h2{margin:0;font-size:17px;letter-spacing:.08em;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.head p{margin:4px 0 0;font-size:12px;opacity:.9}
+.paper{color:var(--fg)}
+.cap{display:flex;justify-content:space-between;padding:8px 6px;font-size:12px;color:var(--deep);font-weight:700}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:right;white-space:nowrap}
-th{font-size:12px;color:var(--mut);font-weight:400}
-th:nth-child(2),td:nth-child(2){text-align:left;white-space:normal;min-width:130px}
-tbody tr:nth-child(even){background:var(--zebra)}
-td small{display:block;color:var(--mut);font-size:11px;font-weight:400}
+th{background:var(--deep);color:#fff;font-size:11px;font-weight:700;border:1px solid var(--main);padding:5px 2px}
+td{border:solid var(--line);border-width:0 1px 1px;height:40px;padding:3px 4px;text-align:right;white-space:nowrap;font-size:13px}
+td:nth-child(1){text-align:center}
+td:nth-child(2){text-align:left;white-space:normal;min-width:96px;width:100%;overflow-wrap:anywhere}
+td small{display:block;color:var(--mut);font-size:10px}
 td.c{color:var(--main);font-weight:700}td.f{color:var(--red);font-weight:700}
-.del{border:0;background:none;color:var(--mut);padding:0 4px}
+.del{border:0;background:none;min-height:0;padding:0 4px;font-size:11px}
+.foot{display:grid;grid-template-columns:1fr 1fr;border-top:3px double var(--deep);margin-top:6px;text-align:center;padding:8px 0 4px}
+.foot b{display:block;font-size:24px;color:var(--main)}.foot div+div b{color:var(--red)}
+.pager{display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:var(--deep);font-weight:700}
+.pager button:disabled{opacity:.35;cursor:default}
 details{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 summary{cursor:pointer;font-weight:700;color:var(--deep)}
 form{margin-top:10px}form input[type=number]{width:104px}
+tbody tr:nth-child(even){background:var(--zebra)}
+.cap,.foot{background:var(--soft)}
+th,td{padding-left:clamp(7px,2.4vw,14px);padding-right:clamp(7px,2.4vw,14px)}
+.cap{padding-left:12px;padding-right:12px}
+.foot{display:flex;justify-content:center;margin-top:0;padding:10px 0;border-top:2px solid var(--deep)}
+.foot div{min-width:128px;padding:0 14px}
+.foot div+div{border-left:1px solid var(--main)}
+.end{margin-top:10px;height:28px;background:var(--deep);border-radius:0 0 10px 10px}
 </style>
 </head>
 <body>
@@ -52,7 +65,13 @@ form{margin-top:10px}form input[type=number]{width:104px}
 <div class="row" id="who"></div>
 <section class="book">
   <div class="head" id="head"></div>
-  <div class="scroll"><table><thead><tr><th>日付</th><th>摘要</th><th>ダイス</th><th>クリ</th><th>ファン</th><th>累計C/F</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="paper">
+    <div class="cap" id="cap"></div>
+    <div class="scroll"><table><thead><tr><th>月日</th><th>摘要</th><th>総</th><th>C</th><th>F</th><th>累計</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="foot" id="foot"></div>
+  </div>
+  <div class="pager"><button type="button" id="prev">◀ 前の年</button><span id="page"></span><button type="button" id="next">次の年 ▶</button></div>
+  <div class="end" aria-hidden="true"></div>
 </section>
 <details><summary>手で記帳する</summary>
   <form class="row" id="add">
@@ -75,7 +94,7 @@ var BASE='https://'+OWNER+'.github.io/'+REPO+'/';
 var FILE='data/cfbook.json', TOKEN_KEY='hw_gh_token'; // 色相環と同じトークンを使います
 var API='https://api.github.com/repos/'+OWNER+'/'+REPO+'/contents/'+FILE;
 var USERS=['ぺんたろ','ちーたん'];
-var db={logs:{},manual:[],alias:{}}, sha=null, loaded=false, dirty=false, chars=[], logs=[], sel=0, memToken='';
+var db={logs:{},manual:[],alias:{}}, sha=null, loaded=false, dirty=false, chars=[], logs=[], sel=0, memToken='', year=null;
 var $=function(s){return document.querySelector(s);};
 function el(tag,text,cls){var e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;}
 function msg(t){$('#msg').textContent=t;}
@@ -115,7 +134,7 @@ function countLog(html){
   d.querySelectorAll('article.message').forEach(function(m){
     var res=m.querySelector('.roll-result'); if(!res)return;
     var cmd=m.querySelector('.message-text');
-    if(!/(CCB?|CBRB?|RESB?|1D100)/i.test(norm((cmd?cmd.textContent:'')+res.textContent)))return;
+    if(!/(CCB?|CBRB?)(?=[<(\[{+\-\d]|$)/i.test(norm((cmd?cmd.textContent:'')+res.textContent)))return;
     var name=(m.getAttribute('data-speaker')||'').trim(), re=/(\d{1,3})\s*>\s*(?=[^\d>]*(?:成功|失敗|スペシャル))/g, x;
     var text=res.textContent.normalize('NFKC');
     while((x=re.exec(text))){
@@ -128,12 +147,12 @@ function countLog(html){
 }
 
 async function scan(all){
-  var todo=logs.filter(function(l){return all||!db.logs[l.key];}), ng=[];
+  var todo=logs.filter(function(l){return all||!db.logs[l.key]||db.logs[l.key].v!==2;}), ng=[];
   for(var i=0;i<todo.length;i++){
     var l=todo[i]; msg('ログを読み込み中 '+(i+1)+'/'+todo.length+' : '+l.title);
     try{
       var r=await fetch(l.url,{cache:'no-cache'}); if(!r.ok)throw 0;
-      db.logs[l.key]={title:l.title,date:l.date,counts:countLog(await r.text())}; dirty=true;
+      db.logs[l.key]={v:2,title:l.title,date:l.date,counts:countLog(await r.text())}; dirty=true;
       render();
     }catch(e){ng.push(l.title);}
   }
@@ -166,12 +185,25 @@ function render(){
   var who=$('#who'); who.textContent='';
   USERS.forEach(function(u,i){
     var b=el('button',u); b.type='button'; b.setAttribute('aria-pressed',i===sel);
-    b.onclick=function(){sel=i;render();}; who.append(b);
+    b.onclick=function(){sel=i;year=null;render();}; who.append(b);
   });
   var user=USERS[sel];
-  var n=0,cr=0,fu=0, trs=entries(user).map(function(e){
+  var all=entries(user);
+  var yearOf=function(e){return (e.date||'').slice(0,4)||'日付なし';};
+  var years=Array.from(new Set(all.map(yearOf))).sort();
+  if(!years.length)years=[String(new Date().getFullYear())];
+  if(years.indexOf(year)<0)year=years[years.length-1];
+  var idx=years.indexOf(year);
+  var n=0,cr=0,fu=0, yn=0,yc=0,yf=0, total=0, trs=[];
+  function row(cells,cls){var tr=el('tr',null,cls);tr.append.apply(tr,cells);trs.push(tr);}
+  all.forEach(function(e){
+    total+=e.n;
+    var y=years.indexOf(yearOf(e));
+    if(y>idx)return;
     n+=e.n; cr+=e.c; fu+=e.f;
-    var tr=el('tr'), memo=el('td',e.memo);
+    if(y<idx)return;
+    yn+=e.n; yc+=e.c; yf+=e.f;
+    var memo=el('td',e.memo);
     if(e.sub)memo.append(el('small',e.sub));
     if(e.id){
       var del=el('button','✕','del'); del.title='この記帳を削除';
@@ -181,17 +213,24 @@ function render(){
       };
       memo.append(el('small','手入力'),del);
     }
-    tr.append(el('td',e.date.split('〜')[0].replace(/-/g,'/')),memo,el('td',e.n),cell(e.c,pct(e.c,e.n),'c'),cell(e.f,pct(e.f,e.n),'f'),cell(cr+' / '+fu,pct(cr,n)+' / '+pct(fu,n)));
-    return tr;
+    var md=(e.date||'').split('〜')[0].slice(5).replace(/-/g,'/');
+    row([el('td',md),memo,el('td',e.n),cell(e.c,pct(e.c,e.n),'c'),cell(e.f,pct(e.f,e.n),'f'),cell(cr+'/'+fu,'')]);
   });
-  $('#rows').replaceChildren.apply($('#rows'),trs.reverse()); // 新しい記帳が上
-  var head=$('#head'); head.textContent=''; head.append(el('h2',user+' 様　／　総ダイス '+n+'回'));
-  [['クリティカル',cr],['ファンブル',fu]].forEach(function(p,i){
-    var box=el('div',p[0]); box.append(el('b',(n?(p[1]/n*100).toFixed(1):'0.0')+'%'),p[1]+'回');
-    if(i===1)head.append(box); else head.append(box);
+  while(trs.length<10)row([1,2,3,4,5,6].map(function(){return el('td','');})); // 空き行
+  $('#rows').replaceChildren.apply($('#rows'),trs);
+
+  var h=el('h2'); h.append(el('span','クリファン普通預金通帳'),el('span',user+' 様'));
+  $('#head').replaceChildren(h,el('p','全期間 ダイス'+total+'回'));
+  var label=year==='日付なし'?year:year+'年';
+  $('#cap').replaceChildren(el('span',label+'分'),el('span','この年のダイス '+yn+'回'));
+  $('#foot').replaceChildren.apply($('#foot'),[['クリティカル率',yc],['ファンブル率',yf]].map(function(p){
+    var box=el('div',p[0]); box.append(el('b',pct(p[1],yn)),el('span',p[1]+'回')); return box;
+  }));
+  $('#page').textContent=label+'　'+(idx+1)+' / '+years.length;
+  [['#prev',-1],['#next',1]].forEach(function(p){
+    var b=$(p[0]), to=years[idx+p[1]];
+    b.disabled=!to; b.onclick=function(){year=to;render();};
   });
-  head.lastChild.querySelector('b').style.color='var(--red)';
-  head.children[1].querySelector('b').style.color='var(--main)';
 
   var names={}; Object.values(db.logs).forEach(function(l){Object.keys(l.counts).forEach(function(s){names[s]=(names[s]||0)+l.counts[s].n;});});
   var al=$('#alias'); al.textContent='';
@@ -242,7 +281,7 @@ $('#add').onsubmit=function(ev){
   ev.preventDefault(); if(busy)return;
   var f=new FormData(ev.target), m={id:Date.now().toString(36),user:USERS[sel],date:f.get('date'),memo:f.get('memo'),n:+f.get('n'),c:+f.get('c'),f:+f.get('f')};
   if(m.c+m.f>m.n){msg('クリティカルとファンブルの合計が、ダイス回数を超えています。');return;}
-  db.manual.push(m); ev.target.reset(); changed();
+  db.manual.push(m); year=m.date.slice(0,4); ev.target.reset(); changed();
 };
 window.onbeforeunload=function(e){if(dirty)e.preventDefault();};
 (async function(){
